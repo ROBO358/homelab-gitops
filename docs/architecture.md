@@ -266,7 +266,7 @@ GitRepository (flux-system/flux-system)
         │           CiliumLoadBalancerIPPool + CiliumL2AnnouncementPolicy
         ├── external-secrets.yaml      # Kustomization: external-secrets + external-secrets-config
         │     ├── external-secrets  →  infrastructure/external-secrets/controller/
-        │     │     Namespace + HelmRepository + HelmRelease (ESO v2.3.0)
+        │     │     Namespace + HelmRepository + HelmRelease (ESO v2.15.0)
         │     └── external-secrets-config  →  infrastructure/external-secrets/config/
         │           ClusterSecretStore（1Password SDK、vault: yh-cluster）
         ├── longhorn.yaml              # Kustomization: longhorn
@@ -333,7 +333,7 @@ GitRepository (flux-system/flux-system)
         ├── grafana-cloud-terraform（Terraform 用 Grafana SA token + connections token + stack ID）
         └── その他アプリシークレット
 
-External Secrets Operator（ESO v2.3.0）
+External Secrets Operator（ESO v2.15.0）
   └── ClusterSecretStore: onepassword（1Password SDK provider）
         └── ExternalSecret → Kubernetes Secret（各 namespace）
 ```

@@ -10,7 +10,7 @@ vars:
   GATEWAY_API_VERSION: "1.6.3"
   # Keep in sync with infrastructure/external-secrets/controller/helmrelease.yaml
   ESO_NS: external-secrets
-  ESO_VERSION: "2.3.0"
+  ESO_VERSION: "2.15.0"
   # Keep in sync with infrastructure/longhorn/controller/helmrelease.yaml
   LONGHORN_NS: longhorn-system
   LONGHORN_VERSION: "1.11.1"

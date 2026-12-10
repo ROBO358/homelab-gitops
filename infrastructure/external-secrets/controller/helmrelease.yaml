@@ -12,7 +12,7 @@ spec:
     spec:
       chart: external-secrets
       # Keep in sync with Taskfile.yml ESO_VERSION
-      version: "2.3.0"
+      version: "2.15.0"
       sourceRef:
         kind: HelmRepository
         name: external-secrets
