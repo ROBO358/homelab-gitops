@@ -52,3 +52,5 @@ spec:
       enabled: true
       additionalLabels:
         release: monitoring
+    extraArgs:
+      - --dry-run

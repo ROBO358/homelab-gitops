@@ -30,7 +30,7 @@ vars:
   CLOUDFLARE_GATEWAY_VERSION: "v0.10.2"
   # Keep in sync with infrastructure/external-dns/controller/gitrepository.yaml tag
   EDNS_NS: external-dns
-  EDNS_VERSION: "external-dns-helm-chart-1.21.1"
+  EDNS_VERSION: "external-dns-helm-chart-1.24.0"
   # WSL2: op (Linux) may not be installed; fall back to op.exe (Windows 1Password CLI)
   OP_CMD:
     sh: command -v op >/dev/null 2>&1 && echo "op" || echo "op.exe"
