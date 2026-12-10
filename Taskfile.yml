@@ -500,6 +500,7 @@ tasks:
           echo "Install: kubectl krew install oidc-login" >&2
           exit 1
         fi
+      # authcode-keyboard sends no redirect_uri unless one is set; Dex rejects any redirect_uri not registered for the kubelogin client
       - |
         kubectl config set-credentials oidc \
           --exec-api-version=client.authentication.k8s.io/v1beta1 \
@@ -511,7 +512,8 @@ tasks:
           --exec-arg=--oidc-extra-scope=email \
           --exec-arg=--oidc-extra-scope=profile \
           --exec-arg=--oidc-extra-scope=groups \
-          --exec-arg=--grant-type=authcode-keyboard
+          --exec-arg=--grant-type=authcode-keyboard \
+          --exec-arg=--oidc-redirect-url=http://localhost:8000
       - |
         kubectl config set-context oidc@yh-cluster \
           --cluster=yh-cluster \

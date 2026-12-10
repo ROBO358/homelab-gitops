@@ -402,7 +402,9 @@ kubectl krew install oidc-login
 # 2. kubeconfig に oidc user / context を追加
 task oidc:setup
 
-# 3. OIDC context でアクセス（ブラウザが起動して GitHub 認証）
+# 3. OIDC context でアクセス
+#    表示されたURLをブラウザで開いてGitHubで認証する。移動先の http://localhost:8000/?code=... は開けないので、
+#    アドレスバーのcodeの値をコピーして「Enter code:」に貼り付ける
 kubectl --context oidc@yh-cluster get pod -A
 
 # 4. E2E 検証（read 許可 / write・Secret 拒否）
