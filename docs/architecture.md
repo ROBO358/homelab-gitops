@@ -280,7 +280,7 @@ GitRepository (flux-system/flux-system)
         │           ExternalSecret（Cloudflare API Token）+ ClusterIssuer x2 (staging/prod)
         ├── dex.yaml                   # Kustomization: dex + dex-config (dependsOn: cert-manager-config + external-secrets-config)
         │     ├── dex              →  infrastructure/dex/controller/
-        │     │     Namespace + HelmRepository + HelmRelease (Dex v2.44.0 / chart 0.24.0)
+        │     │     Namespace + HelmRepository + HelmRelease (Dex v2.46.0 / chart 0.26.0)
         │     └── dex-config       →  infrastructure/dex/config/
         │           ExternalSecret（GitHub OAuth client）+ Certificate（LE prod）
         │           + Gateway（dex-gateway、LB IP 192.168.1.100）+ HTTPRoute

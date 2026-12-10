@@ -12,7 +12,7 @@ spec:
     spec:
       chart: dex
       # Keep in sync with Taskfile.yml DEX_VERSION
-      version: "0.24.0"
+      version: "0.26.0"
       sourceRef:
         kind: HelmRepository
         name: dexidp

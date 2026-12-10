@@ -19,7 +19,7 @@ vars:
   CM_VERSION: "v1.16.2"
   # Keep in sync with infrastructure/dex/controller/helmrelease.yaml
   DEX_NS: dex
-  DEX_VERSION: "0.24.0"
+  DEX_VERSION: "0.26.0"
   DEX_HOST: "dex.yh.k8s.tsuru.run"
   # Keep in sync with infrastructure/monitoring/controller/helmrelease.yaml
   MONITORING_NS: monitoring
