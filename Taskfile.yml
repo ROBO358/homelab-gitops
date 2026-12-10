@@ -7,7 +7,7 @@ vars:
   # Keep in sync with yh-talos Taskfile.yml CILIUM_VERSION
   CILIUM_VERSION: "1.19.2"
   # Keep in sync with infrastructure/gateway-api-crds/kustomization.yaml URLs
-  GATEWAY_API_VERSION: "1.4.1"
+  GATEWAY_API_VERSION: "1.6.3"
   # Keep in sync with infrastructure/external-secrets/controller/helmrelease.yaml
   ESO_NS: external-secrets
   ESO_VERSION: "2.3.0"

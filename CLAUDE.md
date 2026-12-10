@@ -54,7 +54,7 @@ infrastructure/
   cilium/                # CNI（ブートストラップは yh-talos 側の inlineManifests）
     controller/          # HelmRepository / HelmRelease
     config/              # CiliumLoadBalancerIPPool / CiliumL2AnnouncementPolicy
-  gateway-api-crds/      # Gateway API v1.4.1 標準 CRDs
+  gateway-api-crds/      # Gateway API v1.6.3 標準 CRDs
   external-secrets/      # External Secrets Operator
     controller/          # Namespace / HelmRepository / HelmRelease
     config/              # ClusterSecretStore（1Password SDK）

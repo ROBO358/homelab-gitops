@@ -258,7 +258,7 @@ GitRepository (flux-system/flux-system)
         ├── flux-system/               # Flux 本体
         ├── gateway-api-crds.yaml      # Kustomization: gateway-api-crds
         │     └── gateway-api-crds  →  infrastructure/gateway-api-crds/
-        │           Gateway API v1.4.1 標準 CRDs (5 種)
+        │           Gateway API v1.6.3 標準 CRDs (6 種)
         ├── cilium.yaml                # Kustomization: cilium + cilium-config (dependsOn: gateway-api-crds)
         │     ├── cilium           →  infrastructure/cilium/controller/
         │     │     HelmRepository + HelmRelease (Cilium 1.19.2, envoy + gatewayAPI 有効)
