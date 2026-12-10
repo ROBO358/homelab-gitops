@@ -12,7 +12,7 @@ spec:
     spec:
       chart: cert-manager
       # Keep in sync with Taskfile.yml CM_VERSION
-      version: "v1.16.2"
+      version: "v1.17.4"
       sourceRef:
         kind: HelmRepository
         name: jetstack
