@@ -5,7 +5,7 @@ vars:
   FLUX_NS: flux-system
   CILIUM_NS: kube-system
   # Keep in sync with yh-talos Taskfile.yml CILIUM_VERSION
-  CILIUM_VERSION: "1.19.11"
+  CILIUM_VERSION: "1.20.5"
   # Keep in sync with infrastructure/gateway-api-crds/kustomization.yaml URLs
   GATEWAY_API_VERSION: "1.6.3"
   # Keep in sync with infrastructure/external-secrets/controller/helmrelease.yaml

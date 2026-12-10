@@ -41,7 +41,7 @@
 | コンポーネント | 状態 | 役割 |
 |---|---|---|
 | Flux v2.8.5 | ✅ | GitOps エンジン（main ブランチを 1 分ごとに同期）|
-| Cilium 1.19.11 | ✅ | CNI / kube-proxy 置き換え / 暗号化 / LB / Gateway |
+| Cilium 1.20.5 | ✅ | CNI / kube-proxy 置き換え / 暗号化 / LB / Gateway |
 | Cilium Gateway API | ✅ | HTTP/HTTPS ルーティング（Envoy ベース）|
 | cert-manager 1.21.3 | ✅ | TLS 証明書自動発行（Let's Encrypt DNS-01 / Cloudflare）|
 | Dex v2 | ✅ | GitHub OIDC bridge（`dex.yh.k8s.tsuru.run`）|
@@ -258,10 +258,10 @@ GitRepository (flux-system/flux-system)
         ├── flux-system/               # Flux 本体
         ├── gateway-api-crds.yaml      # Kustomization: gateway-api-crds
         │     └── gateway-api-crds  →  infrastructure/gateway-api-crds/
-        │           Gateway API v1.6.3 標準 CRDs (6 種)
+        │           Gateway API v1.6.3 標準 CRDs (7 種)
         ├── cilium.yaml                # Kustomization: cilium + cilium-config (dependsOn: gateway-api-crds)
         │     ├── cilium           →  infrastructure/cilium/controller/
-        │     │     HelmRepository + HelmRelease (Cilium 1.19.11, envoy + gatewayAPI 有効)
+        │     │     HelmRepository + HelmRelease (Cilium 1.20.5, envoy + gatewayAPI 有効)
         │     └── cilium-config    →  infrastructure/cilium/config/
         │           CiliumLoadBalancerIPPool + CiliumL2AnnouncementPolicy
         ├── external-secrets.yaml      # Kustomization: external-secrets + external-secrets-config
