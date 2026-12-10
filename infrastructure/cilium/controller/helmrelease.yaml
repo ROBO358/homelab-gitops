@@ -14,7 +14,7 @@ spec:
     spec:
       chart: cilium
       # Keep in sync with yh-talos Taskfile.yml CILIUM_VERSION
-      version: "1.19.2"
+      version: "1.19.11"
       sourceRef:
         kind: HelmRepository
         name: cilium
@@ -33,6 +33,9 @@ spec:
   driftDetection:
     mode: enabled
   values:
+    # Cilium version first installed on this cluster; keeps datapath defaults stable across minor upgrades
+    upgradeCompatibility: "1.19"
+
     # ============================================================
     # Talos-specific settings — must match yh-talos cilium/values.yaml
     #
