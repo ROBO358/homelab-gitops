@@ -5,6 +5,7 @@ metadata:
   namespace: longhorn-system
 spec:
   interval: 10m
+  timeout: 15m
   serviceAccountName: helm-longhorn
   releaseName: longhorn
   targetNamespace: longhorn-system
@@ -23,8 +24,9 @@ spec:
       retries: 3
       remediateLastFailure: true
   upgrade:
+    # Longhorn rejects downgrades, so a failed upgrade must not be rolled back automatically
     remediation:
-      retries: 3
+      retries: 0
   rollback:
     force: true
     cleanupOnFail: true
@@ -35,6 +37,8 @@ spec:
       defaultDataPath: /var/mnt/longhorn
       defaultReplicaCount: 3
       storageMinimalAvailablePercentage: 25
+      # Engines must follow each manager minor; live engine upgrade only works from the previous minor
+      concurrentAutomaticEngineUpgradePerNodeLimit: 1
     persistence:
       defaultClass: true
       defaultClassReplicaCount: 3
