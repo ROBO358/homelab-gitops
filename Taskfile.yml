@@ -27,7 +27,7 @@ vars:
   GRAFANA_HOST: "grafana.yh.k8s.tsuru.run"
   # Keep in sync with infrastructure/cloudflare-gateway/controller/gitrepository.yaml tag
   CLOUDFLARE_GATEWAY_NS: cloudflare-gateway
-  CLOUDFLARE_GATEWAY_VERSION: "v0.8.2"
+  CLOUDFLARE_GATEWAY_VERSION: "v0.10.2"
   # Keep in sync with infrastructure/external-dns/controller/gitrepository.yaml tag
   EDNS_NS: external-dns
   EDNS_VERSION: "external-dns-helm-chart-1.21.1"

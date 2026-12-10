@@ -66,8 +66,8 @@ infrastructure/
   dex/                   # OIDC IdP bridge（GitHub connector、dex.yh.k8s.tsuru.run）
     controller/          # Namespace / HelmRepository / HelmRelease
     config/              # ExternalSecret（GitHub OAuth client）/ Certificate / Gateway / HTTPRoute / HTTPRoute(tunnel)
-  cloudflare-gateway/    # Cloudflare Tunnel via pl4nty/cloudflare-kubernetes-gateway v0.8.2
-    controller/          # Namespace (baseline) / GitRepository (pl4nty v0.8.2)
+  cloudflare-gateway/    # Cloudflare Tunnel via pl4nty/cloudflare-kubernetes-gateway v0.10.2
+    controller/          # Namespace (baseline) / GitRepository (pl4nty v0.10.2)
     config/              # ExternalSecret(cloudflare) / GatewayClass / Gateway(yh-cluster) / ReferenceGrant
   rbac-humans/           # 人間ユーザー向け RBAC（OIDC subject → ClusterRole binding）
                          # ClusterRoleBinding: ROBO358(preferred_username) → view

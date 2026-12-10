@@ -45,7 +45,7 @@
 | Cilium Gateway API | ✅ | HTTP/HTTPS ルーティング（Envoy ベース）|
 | cert-manager 1.16.2 | ✅ | TLS 証明書自動発行（Let's Encrypt DNS-01 / Cloudflare）|
 | Dex v2 | ✅ | GitHub OIDC bridge（`dex.yh.k8s.tsuru.run`）|
-| cloudflare-kubernetes-gateway v0.8.2 | ✅ | Cloudflare Tunnel Gateway API controller (pl4nty) — HTTPRoute で Tunnel ingress + DNS CNAME 自動管理 |
+| cloudflare-kubernetes-gateway v0.10.2 | ✅ | Cloudflare Tunnel Gateway API controller (pl4nty) — HTTPRoute で Tunnel ingress + DNS CNAME 自動管理 |
 | Cloudflare Access | ✅ | `*-yh-k8s.tsuru.run` の認証ゲートウェイ（GitHub OAuth、wildcard policy）|
 | Longhorn 1.11.1 | ✅ | 永続ストレージ（worker NVMe /var/mnt/longhorn、3x レプリケーション、default StorageClass）|
 | External Secrets Operator | ✅ | 1Password SDK で yh-cluster vault のシークレットを同期 |
@@ -289,7 +289,7 @@ GitRepository (flux-system/flux-system)
         │           ClusterRoleBinding: ROBO358(OIDC) → view
         ├── cloudflare-gateway.yaml    # Kustomization: cloudflare-gateway + cloudflare-gateway-config
         │     ├── cloudflare-gateway  →  infrastructure/cloudflare-gateway/controller/
-        │     │     Namespace（cloudflare-gateway）+ GitRepository（pl4nty v0.8.2）
+        │     │     Namespace（cloudflare-gateway）+ GitRepository（pl4nty v0.10.2）
         │     │     ※ Kustomization path: pl4nty repo の ./config/default（controller 一式）
         │     └── cloudflare-gateway-config  →  infrastructure/cloudflare-gateway/config/
         │           ExternalSecret（cloudflare: ACCOUNT_ID + TOKEN）

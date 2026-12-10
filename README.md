@@ -63,7 +63,7 @@ apps/
 - [x] Monitoring M1-M5 — kube-prometheus-stack + Grafana Cloud remoteWrite（sli:* のみ）+ Healthchecks.io heartbeat + Discord アラート + `grafana.yh.k8s.tsuru.run` TLS UI
 - [x] Cloudflare Workers 外形監視 — `grafana-yh-k8s.tsuru.run` / `dex-yh-k8s.tsuru.run` を 5 分ごとに probe、障害時 Discord 通知（`workers/probe/`、`task worker:deploy`）
 - [x] Cloudflare Access — GitHub OAuth 既定保護（`*-yh-k8s.tsuru.run` wildcard app + 自分のみ allow policy）Terraform 管理（`cloudflare-zero-trust/terraform/`、`task cf-access:apply`）
-- [x] Cloudflare Tunnel — Gateway API 化（pl4nty/cloudflare-kubernetes-gateway v0.8.2）既存 Tunnel adopt / 各 app が HTTPRoute で宣言 / DNS CNAME 自動作成 / VAP でホスト名 suffix 強制 / Access wildcard で既定保護
+- [x] Cloudflare Tunnel — Gateway API 化（pl4nty/cloudflare-kubernetes-gateway v0.10.2）既存 Tunnel adopt / 各 app が HTTPRoute で宣言 / DNS CNAME 自動作成 / VAP でホスト名 suffix 強制 / Access wildcard で既定保護
 - [x] App GitOps pattern — `apps/<app>/` 1 ディレクトリで完結する per-app 管理パターン確立（RBAC monotonicity 原則による責任分界 / `sample-app-k8s` テンプレートリポジトリ）
 
 ## アプリケーションを追加する
