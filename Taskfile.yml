@@ -16,7 +16,7 @@ vars:
   LONGHORN_VERSION: "1.11.1"
   # Keep in sync with infrastructure/cert-manager/controller/helmrelease.yaml
   CM_NS: cert-manager
-  CM_VERSION: "v1.19.6"
+  CM_VERSION: "v1.20.5"
   # Keep in sync with infrastructure/dex/controller/helmrelease.yaml
   DEX_NS: dex
   DEX_VERSION: "0.26.0"
