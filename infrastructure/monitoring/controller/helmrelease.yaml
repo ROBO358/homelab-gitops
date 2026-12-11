@@ -13,7 +13,7 @@ spec:
     spec:
       chart: kube-prometheus-stack
       # Keep in sync with Taskfile.yml KPS_VERSION
-      version: "84.4.0"
+      version: "94.4.2"
       sourceRef:
         kind: HelmRepository
         name: prometheus-community

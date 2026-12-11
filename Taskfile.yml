@@ -23,7 +23,7 @@ vars:
   DEX_HOST: "dex.yh.k8s.tsuru.run"
   # Keep in sync with infrastructure/monitoring/controller/helmrelease.yaml
   MONITORING_NS: monitoring
-  KPS_VERSION: "84.4.0"
+  KPS_VERSION: "94.4.2"
   GRAFANA_HOST: "grafana.yh.k8s.tsuru.run"
   # Keep in sync with infrastructure/cloudflare-gateway/controller/gitrepository.yaml tag
   CLOUDFLARE_GATEWAY_NS: cloudflare-gateway

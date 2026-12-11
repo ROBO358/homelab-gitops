@@ -296,7 +296,7 @@ GitRepository (flux-system/flux-system)
         │           GatewayClass（cloudflare）+ Gateway（yh-cluster）+ ReferenceGrant
         ├── monitoring.yaml            # Kustomization: monitoring + monitoring-config
         │     ├── monitoring       →  infrastructure/monitoring/controller/
-        │     │     Namespace + SA + HelmRepository + HelmRelease（kube-prometheus-stack 84.4.0）
+        │     │     Namespace + SA + HelmRepository + HelmRelease（kube-prometheus-stack 94.4.2）
         │     │     ExternalSecret x4（grafana-admin / grafana-cloud / healthchecks / discord-int-grafana）
         │     └── monitoring-config  →  infrastructure/monitoring/config/
         │           PrometheusRule x2（sli recording rules + alerts）
