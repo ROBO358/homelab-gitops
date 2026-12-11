@@ -54,3 +54,6 @@ spec:
       tolerations: []
     longhornDriver:
       tolerations: []
+    # 1.13+ grants the CSI controller cluster-wide Secret get by default; no StorageClass here uses provisioner secrets
+    csi:
+      allowControllerSecretAccess: false
