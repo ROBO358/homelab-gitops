@@ -114,7 +114,7 @@ rules:
   # これは chart の設計制約であり、Longhorn のスコープ限定の本質的な限界
   - apiGroups: [rbac.authorization.k8s.io]
     resources: [clusterroles]
-    resourceNames: [longhorn-role, cluster-admin, admin]
+    resourceNames: [longhorn-role, longhorn-csi-role, cluster-admin, admin]
     verbs: [bind]
   - apiGroups: [rbac.authorization.k8s.io]
     resources: [clusterroles]
