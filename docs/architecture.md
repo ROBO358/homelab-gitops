@@ -47,7 +47,7 @@
 | Dex v2 | ✅ | GitHub OIDC bridge（`dex.yh.k8s.tsuru.run`）|
 | cloudflare-kubernetes-gateway v0.10.2 | ✅ | Cloudflare Tunnel Gateway API controller (pl4nty) — HTTPRoute で Tunnel ingress + DNS CNAME 自動管理 |
 | Cloudflare Access | ✅ | `*-yh-k8s.tsuru.run` の認証ゲートウェイ（GitHub OAuth、wildcard policy）|
-| Longhorn 1.12.2 | ✅ | 永続ストレージ（worker NVMe /var/mnt/longhorn、3x レプリケーション、default StorageClass）|
+| Longhorn 1.13.0 | ✅ | 永続ストレージ（worker NVMe /var/mnt/longhorn、3x レプリケーション、default StorageClass）|
 | External Secrets Operator | ✅ | 1Password SDK で yh-cluster vault のシークレットを同期 |
 
 ### オブザーバビリティ
@@ -271,7 +271,7 @@ GitRepository (flux-system/flux-system)
         │           ClusterSecretStore（1Password SDK、vault: yh-cluster）
         ├── longhorn.yaml              # Kustomization: longhorn
         │     └── longhorn  →  infrastructure/longhorn/controller/
-        │           Namespace (pod-security: privileged) + HelmRepository + HelmRelease (Longhorn 1.12.2)
+        │           Namespace (pod-security: privileged) + HelmRepository + HelmRelease (Longhorn 1.13.0)
         │           defaultDataPath: /var/mnt/longhorn, 3x replicas, default StorageClass
         ├── cert-manager.yaml          # Kustomization: cert-manager + cert-manager-config
         │     ├── cert-manager      →  infrastructure/cert-manager/controller/
