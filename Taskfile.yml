@@ -13,7 +13,7 @@ vars:
   ESO_VERSION: "2.15.0"
   # Keep in sync with infrastructure/longhorn/controller/helmrelease.yaml
   LONGHORN_NS: longhorn-system
-  LONGHORN_VERSION: "1.11.3"
+  LONGHORN_VERSION: "1.12.2"
   # Keep in sync with infrastructure/cert-manager/controller/helmrelease.yaml
   CM_NS: cert-manager
   CM_VERSION: "v1.21.3"
