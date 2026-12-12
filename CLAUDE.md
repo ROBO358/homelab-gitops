@@ -210,7 +210,7 @@ RBAC Phase B-Next/1 導入後、helm-controller は per-HelmRelease SA を imper
 
 ### Cilium HelmRelease 変更後の手動再起動
 
-Cilium 1.19 の Helm チャートは DaemonSet・Operator Deployment いずれにも **checksum アノテーションがない**。
+Cilium の Helm チャート（1.20.5 時点）は DaemonSet・Operator Deployment いずれにも **checksum アノテーションがない**。
 そのため `values` を変更した HelmRelease を push しても Pod は自動再起動されず、古い設定のまま動き続ける。
 
 **HelmRelease を変更したら必ず以下を実行すること:**
