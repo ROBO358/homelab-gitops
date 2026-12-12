@@ -1,0 +1,30 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["local>ROBO358/renovate-config"],
+  "flux": {
+    "managerFilePatterns": ["/(^|/)(clusters|infrastructure|apps)/.+\\.ya?ml$/"]
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Gateway API CRDs installed from release URLs",
+      "managerFilePatterns": ["/^infrastructure/gateway-api-crds/kustomization\\.yaml$/"],
+      "matchStrings": ["github\\.com/kubernetes-sigs/gateway-api/releases/download/(?<currentValue>v[^/]+)/"],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "kubernetes-sigs/gateway-api"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Cilium and the Gateway API version it supports move together with yh-talos",
+      "matchDepNames": ["cilium", "kubernetes-sigs/gateway-api"],
+      "dependencyDashboardApproval": true,
+      "prBodyNotes": ["Cilium: update yh-talos `CILIUM_VERSION` and run `task cilium:render` in the same change. Gateway API: check the version the running Cilium supports."]
+    },
+    {
+      "description": "Flux itself is upgraded with task flux:bootstrap",
+      "matchDepNames": ["fluxcd/flux2"],
+      "dependencyDashboardApproval": true
+    }
+  ]
+}
