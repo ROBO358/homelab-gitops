@@ -34,7 +34,7 @@ Cilium は **yh-talos 側で Talos の `inlineManifests` によりブートス�
 
 - **日常の設定変更・バージョン更新はこのリポジトリで行う**（Flux が自動で反映）
 - **ただしバージョンは yh-talos の `Taskfile.yml`（`CILIUM_VERSION` 変数）と必ず同期させる**。片方のみ更新すると次回リビルド時に想定外のバージョン変動が発生するため、**両リポジトリを同じ変更単位で更新**する
-- Talos の `inlineManifests` は「存在しないリソースのみ作成」する仕様のため、Flux の HelmRelease と管理権競合しない
+- Talos の `inlineManifests` は bootstrap 時には存在しないリソースのみ作成するが、`talosctl upgrade-k8s` は既存リソースへ強制適用する。このため HelmRelease の `spec.values` は yh-talos の `cilium/values.yaml` と同一に保つ（詳細は yh-talos の CLAUDE.md）
 
 ## ディレクトリ構成
 
