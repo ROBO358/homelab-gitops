@@ -3,6 +3,8 @@ resource "cloudflare_zero_trust_access_policy" "self_only" {
   account_id = var.account_id
   name       = "Allow self only"
   decision   = "allow"
+  # Provider v5.30+ no longer keeps the server default; without this, plan unsets the policy session duration
+  session_duration = "24h"
   include = [{
     email = { email = var.allowed_email }
   }]
@@ -21,6 +23,8 @@ resource "cloudflare_zero_trust_access_policy" "workers_probe" {
   account_id = var.account_id
   name       = "Allow workers probe service token"
   decision   = "non_identity"
+  # Provider v5.30+ no longer keeps the server default; without this, plan unsets the policy session duration
+  session_duration = "24h"
   include = [{
     service_token = {
       token_id = cloudflare_zero_trust_access_service_token.workers_probe.id
