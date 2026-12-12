@@ -127,24 +127,24 @@ tasks:
     cmds:
       - |
         echo "=== etcd status before defrag ==="
-        talosctl --talosconfig ~/k8s/talhelper/clusterconfig/talosconfig \
+        talosctl --talosconfig ~/k8s/talhelper/talosconfig \
           -n 192.168.1.201,192.168.1.202,192.168.1.203 -e 192.168.1.201 \
           etcd status 2>&1
       - |
         echo "=== defrag c3 (follower) ==="
-        talosctl --talosconfig ~/k8s/talhelper/clusterconfig/talosconfig \
+        talosctl --talosconfig ~/k8s/talhelper/talosconfig \
           -n 192.168.1.203 -e 192.168.1.201 etcd defrag 2>&1
       - |
         echo "=== defrag c2 (follower) ==="
-        talosctl --talosconfig ~/k8s/talhelper/clusterconfig/talosconfig \
+        talosctl --talosconfig ~/k8s/talhelper/talosconfig \
           -n 192.168.1.202 -e 192.168.1.201 etcd defrag 2>&1
       - |
         echo "=== defrag c1 (leader) ==="
-        talosctl --talosconfig ~/k8s/talhelper/clusterconfig/talosconfig \
+        talosctl --talosconfig ~/k8s/talhelper/talosconfig \
           -n 192.168.1.201 -e 192.168.1.201 etcd defrag 2>&1
       - |
         echo "=== etcd status after defrag ==="
-        talosctl --talosconfig ~/k8s/talhelper/clusterconfig/talosconfig \
+        talosctl --talosconfig ~/k8s/talhelper/talosconfig \
           -n 192.168.1.201,192.168.1.202,192.168.1.203 -e 192.168.1.201 \
           etcd status 2>&1
 
@@ -177,7 +177,7 @@ tasks:
         {{.OP_CMD}} document get "yh-cluster-break-glass-kubeconfig" --vault yh-cluster \
           > /tmp/break-glass-kubeconfig.yaml || {
           echo "ERROR: could not retrieve kubeconfig from 1Password." >&2
-          echo "Run '{{.OP_CMD}} signin' first, or use: talosctl kubeconfig --talosconfig ~/k8s/talhelper/clusterconfig/talosconfig" >&2
+          echo "Run '{{.OP_CMD}} signin' first, or use: talosctl kubeconfig --talosconfig ~/k8s/talhelper/talosconfig" >&2
           exit 1
         }
         KUBECONFIG=~/.kube/config:/tmp/break-glass-kubeconfig.yaml \
@@ -207,7 +207,7 @@ tasks:
         echo "  kubectl config use-context admin@yh-cluster"
         echo ""
         echo "Alternative (no 1Password):"
-        echo "  talosctl kubeconfig --talosconfig ~/k8s/talhelper/clusterconfig/talosconfig"
+        echo "  talosctl kubeconfig --talosconfig ~/k8s/talhelper/talosconfig"
 
   admin:delete-local-admin:
     desc: "Delete all admin contexts/users from ~/.kube/config (run after break-glass is confirmed in 1Password)"
@@ -522,16 +522,16 @@ tasks:
         echo "Switch with: kubectl config use-context oidc@yh-cluster"
 
   verify:oidc:
-    desc: "Show OIDC ClusterRoleBindings and kube-apiserver OIDC flags"
+    desc: "Show OIDC ClusterRoleBindings and the kube-apiserver authentication config flag"
     deps: [ctx:check]
     cmds:
       - kubectl get clusterrolebinding -l auth-source=oidc -o wide
       - |
-        echo "== kube-apiserver OIDC flags =="
+        echo "== kube-apiserver authentication config (OIDC is in yh-talos KubeAuthenticationConfig) =="
         kubectl -n kube-system get pod -l component=kube-apiserver \
           -o jsonpath='{.items[0].spec.containers[0].command}' \
-          | tr ',' '\n' | grep oidc \
-          || echo "(not applied yet — did you run talosctl apply-config?)"
+          | tr ',' '\n' | grep authentication-config \
+          || echo "(--authentication-config not set — check yh-talos patches/control-plane/10-apiserver-oidc.yaml)"
 
   test:oidc:
     desc: "E2E via oidc@yh-cluster: get pod (allowed) + get secret (forbidden) + create (forbidden)"

@@ -102,7 +102,7 @@ kubectl --context oidc@yh-cluster get pod -A
 kubectl が Authorization: Bearer <JWT> でリクエスト
   │
   ▼
-kube-apiserver（oidc-issuer-url: https://dex.yh.k8s.tsuru.run）
+kube-apiserver（KubeAuthenticationConfig の jwt issuer: https://dex.yh.k8s.tsuru.run）
   │ JWKS を Dex から取得して JWT 検証 → username = "ROBO358"
   ▼
 RBAC evaluation
@@ -113,15 +113,15 @@ RBAC evaluation
 read-only 系 verb: allowed ✅  /  write 系・Secret: Forbidden ❌
 ```
 
-**kube-apiserver OIDC フラグ（yh-talos `talconfig.yaml` で設定）:**
+**kube-apiserver の OIDC 設定（yh-talos `patches/control-plane/10-apiserver-oidc.yaml` の `KubeAuthenticationConfig`）:**
 
-| フラグ | 値 | 備考 |
+| 項目 | 値 | 備考 |
 |---|---|---|
-| `--oidc-issuer-url` | `https://dex.yh.k8s.tsuru.run` | Dex の issuer URL |
-| `--oidc-client-id` | `kubelogin` | Dex static client ID |
-| `--oidc-username-claim` | `preferred_username` | GitHub login `ROBO358` をそのまま使用 |
-| `--oidc-groups-claim` | `groups` | 現時点で空配列（orgs なし）、将来の拡張用 |
-| `--oidc-ca-file` | **未指定** | Dex cert は Let's Encrypt public CA。system bundle で検証可能 |
+| `issuer.url` | `https://dex.yh.k8s.tsuru.run` | Dex の issuer URL |
+| `issuer.audiences` | `kubelogin` | Dex static client ID |
+| `claimMappings.username` | claim `preferred_username`、prefix なし | GitHub login `ROBO358` をそのまま使用 |
+| `claimMappings.groups` | claim `groups`、prefix なし | 現時点で空配列（orgs なし）、将来の拡張用 |
+| `issuer.certificateAuthority` | **未指定** | Dex cert は Let's Encrypt public CA。system bundle で検証可能 |
 
 ---
 
@@ -501,7 +501,7 @@ Cilium は **yh-talos** 側で Talos `inlineManifests` によりブートスト�
 Flux 導入後は HelmRelease が Helm adoption アノテーション経由で管理を引き継ぐ。
 
 ```
-yh-talos (talhelper)
+yh-talos (topf)
   ├── inlineManifests に最小構成の Cilium Helm Chart を埋め込み
   │     (adoption annotations: meta.helm.sh/release-name=cilium)
   └── クラスタ起動時に Cilium を展開

@@ -319,13 +319,13 @@ Longhorn は以下の yh-talos 側設定が前提。**クラスタ再構築時�
 
 | 必要事項 | yh-talos の対応箇所 |
 |---|---|
-| `siderolabs/iscsi-tools` system extension | `talconfig.yaml` worker `schematic.customization.systemExtensions` |
+| `siderolabs/iscsi-tools` system extension | `schematic.yaml.tpl`（worker の `systemExtensions`） |
 | `siderolabs/util-linux-tools` system extension | 同上 |
-| `/var/mnt/longhorn` bind mount | `talconfig.yaml` worker `machine.kubelet.extraMounts` |
+| `/var/mnt/longhorn` bind mount | `patches/worker/10-kubelet.yaml.tpl` の `machine.kubelet.extraMounts` |
 
 再構築後の確認:
 ```bash
-# TALOSCONFIG=~/k8s/talhelper/clusterconfig/talosconfig
+# TALOSCONFIG=~/k8s/talhelper/talosconfig（yh-talos で task talosconfig が生成）
 talosctl -n 192.168.1.211 -e 192.168.1.211 services | grep ext-iscsid  # Running であること
 ```
 
@@ -430,7 +430,7 @@ task admin:break-glass          # ~/.kube/config に admin@yh-cluster をマー�
 kubectl config use-context admin@yh-cluster
 
 # 方法 B: talosctl から直接生成（op CLI が使えない場合）
-talosctl kubeconfig --talosconfig ~/k8s/talhelper/clusterconfig/talosconfig
+talosctl kubeconfig --talosconfig ~/k8s/talhelper/talosconfig
 kubectl config use-context admin@yh-cluster
 ```
 
@@ -446,17 +446,17 @@ kubectl config use-context oidc@yh-cluster
 
 ### yh-talos 側との連携事項
 
-kube-apiserver の OIDC 設定は `~/k8s/talhelper/talconfig.yaml` の `cluster.apiServer.extraArgs` で管理している。
-homelab-gitops の Dex と連動しており、現在以下のフラグが設定済み:
+kube-apiserver の OIDC 設定は yh-talos の `patches/control-plane/10-apiserver-oidc.yaml`（`KubeAuthenticationConfig` の `jwt`）で管理している。
+homelab-gitops の Dex と連動しており、現在以下が設定済み:
 
-| フラグ | 値 |
+| 項目 | 値 |
 |---|---|
-| `oidc-issuer-url` | `https://dex.yh.k8s.tsuru.run` |
-| `oidc-client-id` | `kubelogin` |
-| `oidc-username-claim` | `preferred_username` |
-| `oidc-groups-claim` | `groups` |
+| `issuer.url` | `https://dex.yh.k8s.tsuru.run` |
+| `issuer.audiences` | `kubelogin` |
+| `claimMappings.username` | claim `preferred_username`、prefix なし |
+| `claimMappings.groups` | claim `groups`、prefix なし |
 
-Dex の issuer URL や static client ID を変更する場合は yh-talos 側の同フラグも合わせて更新し、`talhelper genconfig` + `talosctl apply-config` を実行すること。
+Dex の issuer URL や static client ID を変更する場合は yh-talos 側の同設定も合わせて更新し、yh-talos で `task apply:dry-run` → `task apply` を実行すること。
 
 ### 新サービスを Cloudflare Tunnel で公開する手順
 
