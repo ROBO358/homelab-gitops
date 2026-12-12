@@ -4,6 +4,7 @@ resources:
   - prometheusrule-sli.yaml
   - prometheusrule-alerts.yaml
   - networkpolicy-metrics.yaml
+  - networkpolicy-operator-webhook.yaml
   - certificate.yaml
   - gateway.yaml
   - httproute.yaml

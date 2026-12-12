@@ -1,0 +1,20 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: allow-apiserver-to-operator-webhook
+  namespace: monitoring
+spec:
+  endpointSelector:
+    matchLabels:
+      app: kube-prometheus-stack-operator
+      app.kubernetes.io/instance: monitoring
+  ingress:
+    # kube-apiserver calls the admission webhooks (failurePolicy: Ignore, so a drop only shows up as a 10s timeout per call).
+    # The apiserver runs on the control-plane host network and the operator runs on a worker, so the calls arrive as remote-node.
+    - fromEntities:
+        - kube-apiserver
+        - remote-node
+      toPorts:
+        - ports:
+            - port: "10250"
+              protocol: TCP
