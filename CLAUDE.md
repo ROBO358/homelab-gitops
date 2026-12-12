@@ -7,9 +7,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 [Flux v2](https://fluxcd.io/) を使った Kubernetes クラスタの GitOps リポジトリ。
 Talos Linux クラスタ（yh-cluster）の **ランタイム**（インフラ・ワークロード）を宣言的に管理する。
 
-- クラスタ: `yh-cluster`（Talos v1.12.6 / Kubernetes v1.35.2）
+- クラスタ: `yh-cluster`（Talos v1.14.7 / Kubernetes v1.36.7）
 - CNI: Cilium（kube-proxy 置き換え + L2 Announcements）
-- Flux バージョン: v2.8.5
+- Flux バージョン: v2.10.1
 - GitHub リポジトリ: `ROBO358/homelab-gitops`
 - 同期ブランチ: `main`（Flux が 1 分ごとにポーリング）
 

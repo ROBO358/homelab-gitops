@@ -12,8 +12,8 @@
 | 項目 | 値 |
 |---|---|
 | クラスタ名 | yh-cluster |
-| OS | Talos Linux v1.12.6 |
-| Kubernetes | v1.35.2 |
+| OS | Talos Linux v1.14.7 |
+| Kubernetes | v1.36.7 |
 | Control Plane | 3 台（HA 構成） |
 | Worker | 3 台 |
 | クラスタ管理 | [yh-talos](https://github.com/ROBO358/yh-talos) リポジトリ |
@@ -40,7 +40,7 @@
 
 | コンポーネント | 状態 | 役割 |
 |---|---|---|
-| Flux v2.8.5 | ✅ | GitOps エンジン（main ブランチを 1 分ごとに同期）|
+| Flux v2.10.1 | ✅ | GitOps エンジン（main ブランチを 1 分ごとに同期）|
 | Cilium 1.20.5 | ✅ | CNI / kube-proxy 置き換え / 暗号化 / LB / Gateway |
 | Cilium Gateway API | ✅ | HTTP/HTTPS ルーティング（Envoy ベース）|
 | cert-manager 1.21.3 | ✅ | TLS 証明書自動発行（Let's Encrypt DNS-01 / Cloudflare）|
