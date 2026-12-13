@@ -511,7 +511,7 @@ homelab-gitops (Flux)
         以降はすべての設定変更・バージョン更新をこのリポジトリで管理
 ```
 
-Cilium バージョンは **両リポジトリの Taskfile.yml `CILIUM_VERSION` を必ず一致させる**。
+Cilium バージョンは **yh-talos の Taskfile.yml `CILIUM_VERSION` と、このリポジトリの HelmRelease の `version` を必ず一致させる**。
 
 ---
 
