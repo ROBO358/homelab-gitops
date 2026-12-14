@@ -482,7 +482,8 @@ tasks:
           echo "Install: kubectl krew install oidc-login" >&2
           exit 1
         fi
-      # authcode-keyboard sends no redirect_uri unless one is set; Dex rejects any redirect_uri not registered for the kubelogin client
+      # authcode listens on 127.0.0.1:8000 (fallback 18000) and redirects to that port; Dex must register both as redirectURIs.
+      # WSL's xdg-open cannot reach the Windows browser, which in turn reaches the listener via WSL localhost forwarding.
       - |
         kubectl config set-credentials oidc \
           --exec-api-version=client.authentication.k8s.io/v1beta1 \
@@ -494,8 +495,8 @@ tasks:
           --exec-arg=--oidc-extra-scope=email \
           --exec-arg=--oidc-extra-scope=profile \
           --exec-arg=--oidc-extra-scope=groups \
-          --exec-arg=--grant-type=authcode-keyboard \
-          --exec-arg=--oidc-redirect-url=http://localhost:8000
+          --exec-arg=--grant-type=authcode \
+          ${WSL_DISTRO_NAME:+"--exec-arg=--browser-command={{.ROOT_DIR}}/scripts/wsl-open-url.sh"}
       - |
         kubectl config set-context oidc@yh-cluster \
           --cluster=yh-cluster \
@@ -920,28 +921,35 @@ tasks:
 
   test:monitoring:
     desc: "Prometheus targets / SLI recording rules / Alertmanager Watchdog の動作確認"
-    deps: [ctx:check]
+    deps: ['ctx:check']
     cmds:
       - flux get helmrelease monitoring -n {{.MONITORING_NS}}
+      # The Prometheus and Alertmanager images are distroless (no shell or wget), so query them through port-forwards.
+      # bash runs this block because the trap must stop the port-forwards on every exit path.
       - |
-        echo "--- Prometheus targets (expecting most UP) ---"
-        kubectl -n {{.MONITORING_NS}} exec -it \
-          $(kubectl -n {{.MONITORING_NS}} get pod -l app.kubernetes.io/name=prometheus --no-headers -o custom-columns=':metadata.name' | head -1) \
-          -- wget -qO- 'http://localhost:9090/api/v1/query?query=up' 2>/dev/null | \
-          python3 -c "import sys,json; d=json.load(sys.stdin); total=len(d['data']['result']); up=sum(1 for r in d['data']['result'] if r['value'][1]=='1'); print(f'UP: {up}/{total}')" || true
-      - |
-        echo "--- SLI recording rules ---"
-        kubectl -n {{.MONITORING_NS}} exec -it \
-          $(kubectl -n {{.MONITORING_NS}} get pod -l app.kubernetes.io/name=prometheus --no-headers -o custom-columns=':metadata.name' | head -1) \
-          -- wget -qO- 'http://localhost:9090/api/v1/query?query=sli%3Anode_availability%3Abool' 2>/dev/null | \
-          python3 -c "import sys,json; d=json.load(sys.stdin); print('sli:node_availability:bool =', [r['value'][1] for r in d['data']['result']])" || true
-      - |
-        echo "--- Alertmanager Watchdog ---"
-        kubectl -n {{.MONITORING_NS}} exec -it \
-          $(kubectl -n {{.MONITORING_NS}} get pod -l app.kubernetes.io/name=alertmanager --no-headers -o custom-columns=':metadata.name' | head -1) \
-          -- wget -qO- 'http://localhost:9093/api/v2/alerts?filter=alertname%3DWatchdog' 2>/dev/null | \
-          python3 -c "import sys,json; d=json.load(sys.stdin); print('Watchdog alerts firing:', len(d))" || true
+        bash -euo pipefail <<'EOF'
+        kubectl -n {{.MONITORING_NS}} port-forward svc/monitoring-kube-prometheus-prometheus 19090:9090 >/dev/null 2>&1 &
+        pf_prom=$!
+        kubectl -n {{.MONITORING_NS}} port-forward svc/monitoring-kube-prometheus-alertmanager 19093:9093 >/dev/null 2>&1 &
+        pf_am=$!
+        trap 'kill $pf_prom $pf_am 2>/dev/null' EXIT
+        for i in $(seq 1 20); do
+          curl -sf -o /dev/null http://127.0.0.1:19090/-/ready && curl -sf -o /dev/null http://127.0.0.1:19093/-/ready && break
+          sleep 1
+        done
 
+        echo "--- Prometheus targets (expecting most UP) ---"
+        curl -sf --get --data-urlencode 'query=up' http://127.0.0.1:19090/api/v1/query | \
+          python3 -c "import sys,json; r=json.load(sys.stdin)['data']['result']; print(f'UP: {sum(1 for x in r if x[\"value\"][1]==\"1\")}/{len(r)}')"
+
+        echo "--- SLI recording rules ---"
+        curl -sf --get --data-urlencode 'query=sli:node_availability:bool' http://127.0.0.1:19090/api/v1/query | \
+          python3 -c "import sys,json; print('sli:node_availability:bool =', [x['value'][1] for x in json.load(sys.stdin)['data']['result']])"
+
+        echo "--- Alertmanager Watchdog ---"
+        curl -sf --get --data-urlencode 'filter=alertname=Watchdog' http://127.0.0.1:19093/api/v2/alerts | \
+          python3 -c "import sys,json; n=len(json.load(sys.stdin)); print('Watchdog alerts firing:', n); sys.exit(0 if n else 1)"
+        EOF
   monitoring:ui:
     desc: "Grafana UI を http://localhost:3000 に port-forward（Ctrl-C で停止）"
     deps: [ctx:check]
