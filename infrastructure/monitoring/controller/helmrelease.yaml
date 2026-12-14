@@ -115,6 +115,11 @@ spec:
             # https://grafana.com/grafana/dashboards/1860
             gnetId: 1860
             revision: 45
+      sidecar:
+        # Dashboards only come from this namespace. Watching ALL lets any namespace that can create a labeled ConfigMap
+        # feed the sidecar, which leaked the Grafana admin credentials before chart 95 (GHSA-w924-56xw-8jfv).
+        dashboards:
+          searchNamespace: monitoring
 
     # ── Alertmanager ────────────────────────────────────────
     alertmanager:
