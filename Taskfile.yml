@@ -280,7 +280,7 @@ tasks:
           val=$(kubectl -n default get secret eso-smoke-test \
                 -o jsonpath='{.data.password}' 2>/dev/null | base64 -d 2>/dev/null)
           if [ -n "$val" ]; then
-            echo "Secret synced: password=$val"
+            echo "Secret synced: password=<${#val} chars>"
             break
           fi
           sleep 2
