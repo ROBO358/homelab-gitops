@@ -2,7 +2,7 @@ terraform {
   required_providers {
     grafana = {
       source  = "grafana/grafana"
-      version = "~> 3.7"
+      version = "~> 4.0"
     }
   }
   # State is stored locally (.gitignored).
