@@ -940,15 +940,15 @@ tasks:
 
         echo "--- Prometheus targets (expecting most UP) ---"
         curl -sf --get --data-urlencode 'query=up' http://127.0.0.1:19090/api/v1/query | \
-          python3 -c "import sys,json; r=json.load(sys.stdin)['data']['result']; print(f'UP: {sum(1 for x in r if x[\"value\"][1]==\"1\")}/{len(r)}')"
+          python3 -c 'import sys,json; r=json.load(sys.stdin)["data"]["result"]; print("UP: %d/%d" % (sum(1 for x in r if x["value"][1] == "1"), len(r)))'
 
         echo "--- SLI recording rules ---"
         curl -sf --get --data-urlencode 'query=sli:node_availability:bool' http://127.0.0.1:19090/api/v1/query | \
-          python3 -c "import sys,json; print('sli:node_availability:bool =', [x['value'][1] for x in json.load(sys.stdin)['data']['result']])"
+          python3 -c 'import sys,json; print("sli:node_availability:bool =", [x["value"][1] for x in json.load(sys.stdin)["data"]["result"]])'
 
         echo "--- Alertmanager Watchdog ---"
         curl -sf --get --data-urlencode 'filter=alertname=Watchdog' http://127.0.0.1:19093/api/v2/alerts | \
-          python3 -c "import sys,json; n=len(json.load(sys.stdin)); print('Watchdog alerts firing:', n); sys.exit(0 if n else 1)"
+          python3 -c 'import sys,json; n=len(json.load(sys.stdin)); print("Watchdog alerts firing:", n); sys.exit(0 if n else 1)'
         EOF
   monitoring:ui:
     desc: "Grafana UI を http://localhost:3000 に port-forward（Ctrl-C で停止）"
