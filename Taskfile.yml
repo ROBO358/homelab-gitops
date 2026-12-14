@@ -595,17 +595,21 @@ tasks:
         echo "Waiting for Gateway EXTERNAL-IP (up to 60s)..."
         for i in $(seq 1 30); do
           ip=$(kubectl get gateway gwtest -o jsonpath='{.status.addresses[0].value}' 2>/dev/null)
-          if [ -n "$ip" ]; then
-            echo "EXTERNAL-IP: $ip"
-            curl -sI "http://$ip" | head -1
-            break
-          fi
+          [ -n "$ip" ] && break
           sleep 2
         done
         if [ -z "$ip" ]; then
           echo "Timed out waiting for Gateway EXTERNAL-IP" >&2
           exit 1
         fi
+        echo "EXTERNAL-IP: $ip"
+        for i in $(seq 1 15); do
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://$ip" || true)
+          [ "$code" = 200 ] && break
+          sleep 2
+        done
+        echo "HTTP $code"
+        [ "$code" = 200 ]
 
   # ────────────────────────────────
   # verify: cluster / cilium state
@@ -693,7 +697,14 @@ tasks:
           exit 1
         fi
         echo "EXTERNAL-IP: $ip"
-        curl -fsS -o /dev/null -w 'HTTP %{http_code}\n' --max-time 10 "http://$ip"
+        # The address is assigned before the L2 announcement and the service entry are ready; retry briefly
+        for i in $(seq 1 15); do
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://$ip" || true)
+          [ "$code" = 200 ] && break
+          sleep 2
+        done
+        echo "HTTP $code"
+        [ "$code" = 200 ]
 
   # ────────────────────────────────
   # flux-rbac: RBAC Phase B verification
