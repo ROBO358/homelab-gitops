@@ -344,7 +344,11 @@ task eso:bootstrap-secret
 # 3. Flux が全コンポーネントを同期するまで待つ
 task flux:status
 
-# 4. 動作確認
+# 4. Gateway API の CRD が入ったら Cilium を再起動する
+#    （再構築では Cilium が CRD より先に起動し、cilium-operator は起動時に CRD が無いと Gateway API controller を動かさない）
+task cilium:restart-all
+
+# 5. 動作確認
 task verify:cilium
 task verify:gateway
 task verify:eso
