@@ -52,6 +52,19 @@ spec:
 
     # ── Prometheus ──────────────────────────────────────────
     prometheus:
+      additionalPodMonitors:
+        - name: cilium
+          jobLabel: app.kubernetes.io/name
+          namespaceSelector:
+            matchNames: [kube-system]
+          selector:
+            matchLabels:
+              app.kubernetes.io/part-of: cilium
+          podMetricsEndpoints:
+            - port: prometheus
+              relabelings:
+                - sourceLabels: [__meta_kubernetes_pod_node_name]
+                  targetLabel: node
       prometheusSpec:
         retention: 7d
         # Resend firing alerts to Alertmanager every 30s (default 1m).
@@ -98,7 +111,7 @@ spec:
             resources: [externalsecrets, clustersecretstores]
             verbs: [list, watch]
           - apiGroups: [longhorn.io]
-            resources: [volumes]
+            resources: [volumes, nodes]
             verbs: [list, watch]
       customResourceState:
         enabled: true
@@ -152,6 +165,21 @@ spec:
                       persistentvolumeclaim: [status, kubernetesStatus, pvcName]
                       state: [status, state]
                       robustness: [status, robustness]
+              - groupVersionKind: {group: longhorn.io, version: v1beta2, kind: Node}
+                metricNamePrefix: longhorn_disk
+                labelsFromPath:
+                  node: [metadata, name]
+                metrics:
+                  - name: smart_attribute
+                    help: Raw value of a SMART attribute of the disk that Longhorn uses.
+                    each:
+                      type: Gauge
+                      gauge:
+                        # Every worker has this disk name today. DiskHealthUnknown fires if one gets another name.
+                        path: [status, diskStatus, default-disk-1030800000000, healthData, default-disk-1030800000000, attributes]
+                        labelsFromPath:
+                          attribute: [name]
+                        valueFrom: [rawValue]
 
     # ── Grafana ─────────────────────────────────────────────
     grafana:

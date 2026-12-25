@@ -370,6 +370,7 @@ Flux 自身の GitHub 認証情報（deploy key）は `flux bootstrap` が生成
 │  │  ├── kube-state-metrics     30s scrape        │   │
 │  │  ├── cAdvisor               10s scrape        │   │
 │  │  ├── API server / CoreDNS   30s scrape        │   │
+│  │  ├── Cilium                 30s scrape        │   │
 │  │  └── ServiceMonitor (apps)  30s scrape        │   │
 │  │       保持期間: 7 日                           │   │
 │  │                                               │   │
@@ -423,13 +424,14 @@ sli:* のみ remoteWrite → Grafana Cloud（14 日保持）
 | ターゲット | scrape_interval | 備考 |
 |---|---|---|
 | node-exporter | 30s | ノードリソース |
-| kube-state-metrics | 30s | K8s オブジェクト、Flux・External Secrets のリソース、Longhorn の volume の状態 |
+| kube-state-metrics | 30s | K8s オブジェクト、Flux・External Secrets のリソース、Longhorn の volume、worker の SSD の SMART |
 | cAdvisor | 10s | コンテナリソース |
 | API server / CoreDNS / external-dns | 30s | インフラコンポーネント |
+| Cilium（agent / operator） | 30s | ノード間の疎通、内部の表の使用率、LB IP の割り当て。Hubble の通信ごとの metrics は収集しない。agent の 9962 番は、node-exporter の 9100 番と同じく LAN から認証なしで読める |
 | cert-manager | 1m | 証明書の有効期限 |
 | ServiceMonitor (apps) | 30s | アプリメトリクス |
 
-Cilium と etcd は収集していない。
+etcd は収集していない。
 
 ### アラート設計
 
@@ -441,7 +443,9 @@ In-Cluster Alertmanager
   ├── Flux リソースが 15 分以上 Ready でない（FluxResourceNotReady）
   ├── Secret の同期が 15 分以上失敗（SecretSyncFailing）
   ├── Longhorn の volume の冗長性低下・停止（LonghornVolumeDegraded / LonghornVolumeFaulted）
-  ├── 上の 3 つの状態を収集できない（ResourceStateMetricsAbsent）
+  ├── worker の SSD の異常・寿命（DiskFailing / DiskWearingOut / DiskHealthUnknown）
+  ├── Flux・Secret・volume の状態を収集できない（ResourceStateMetricsAbsent）
+  ├── ノード間の疎通・Cilium の異常・LB IP の未割り当て（CiliumNodesUnreachable など）
   ├── Cloudflare の DNS が更新されていない（ExternalDNSSyncStale）
   ├── talosconfig と break-glass kubeconfig の期限 30 日前（AdminCredentialExpiringSoon）
   ├── 証明書有効期限 7 日前（certmanager_certificate_expiration）

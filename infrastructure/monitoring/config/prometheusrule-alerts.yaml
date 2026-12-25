@@ -152,7 +152,7 @@ spec:
           labels:
             severity: warning
           annotations:
-            summary: "{{ $labels.customresource_kind }} {{ with $labels.namespace }}{{ . }}/{{ end }}{{ $labels.name }} is not syncing"
+            summary: "{{ $labels.customresource_kind }} {{ if eq $labels.customresource_kind \"ExternalSecret\" }}{{ $labels.namespace }}/{{ end }}{{ $labels.name }} is not syncing"
             description: "Existing Secrets keep working, but changes in 1Password are not reaching the cluster."
 
     - name: longhorn
@@ -175,6 +175,90 @@ spec:
           annotations:
             summary: "Volume {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} is unavailable"
             description: "Every Longhorn replica has failed."
+
+    - name: disk
+      rules:
+        # Longhorn reads SMART on the workers only.
+        - alert: DiskFailing
+          expr: max by (node) (longhorn_disk_smart_attribute{attribute="CriticalWarning"}) > 0
+          labels:
+            severity: critical
+          annotations:
+            summary: "SSD on {{ $labels.node }} reports a critical condition"
+            description: "The drive itself reports low spare blocks, overheating, degraded reliability, or read-only mode. Plan a replacement."
+
+        - alert: DiskWearingOut
+          expr: |
+            max by (node, attribute) (
+              longhorn_disk_smart_attribute{attribute="PercentageUsed"} >= 80
+                or longhorn_disk_smart_attribute{attribute="AvailableSpare"} <= 50
+                or increase(longhorn_disk_smart_attribute{attribute="MediaErrors"}[1d]) > 0
+            )
+          labels:
+            severity: warning
+          annotations:
+            summary: "SSD on {{ $labels.node }} is wearing out"
+            description: "{{ $labels.attribute }} is at {{ $value | printf \"%.0f\" }}. MediaErrors counts the last day; PercentageUsed 100 is the rated life; the drive warns by itself when AvailableSpare falls to 10."
+
+        # When SMART fails, Longhorn keeps the last reading, so look for a counter that has stopped moving.
+        - alert: DiskHealthUnknown
+          expr: max by (node) (kube_pod_info{created_by_name="longhorn-manager"}) unless on (node) changes(longhorn_disk_smart_attribute{attribute="DataUnitsWritten"}[6h]) > 0
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "No SSD health data from {{ $labels.node }}"
+            description: "The readings are missing or have not changed for 6 hours. Check the longhorn-manager logs, and compare the disk name in nodes.longhorn.io with the path in the kube-state-metrics config."
+
+    - name: cilium
+      rules:
+        # Agents probe each other's node and pod addresses, so this sees a broken path between two nodes that the control plane still reaches.
+        # They report once per probe round (about 2.5 minutes), so an agent restart stays visible for two rounds.
+        - alert: CiliumNodesUnreachable
+          expr: max by (node) ({__name__=~"cilium_unreachable_(nodes|health_endpoints)"}) > 0 and on () min(kube_node_status_condition{condition="Ready", status="true"}) == 1
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.node }} cannot reach {{ $value }} node(s)"
+            description: "All nodes are Ready, but pods on {{ $labels.node }} may fail to talk to pods on other nodes."
+
+        - alert: CiliumMetricsAbsent
+          expr: absent(cilium_unreachable_nodes)
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Cilium metrics are missing"
+            description: "Prometheus finds no Cilium agent to scrape, so the Cilium alerts cannot fire. Compare the pod labels and port name with the cilium PodMonitor."
+
+        - alert: CiliumControllersFailing
+          expr: max by (node) (cilium_controllers_failing) > 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Cilium on {{ $labels.node }} has {{ $value }} failing controller(s)"
+            description: "Changes to policies, services, or endpoints may not be applied on {{ $labels.node }}. Run cilium-dbg status --all-controllers in its agent."
+
+        - alert: CiliumMapNearlyFull
+          expr: max by (node, map_name) (cilium_bpf_map_pressure) > 0.9
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Cilium table {{ $labels.map_name }} on {{ $labels.node }} is {{ $value | humanizePercentage }} full"
+            description: "New connections or services fail once it is full."
+
+        # Cilium 1.20.6 exports this name with "operator_", but its docs say it has none.
+        - alert: LoadBalancerIPUnassigned
+          expr: max({__name__=~"cilium_(operator_)?lbipam_services_unsatisfied"}) > 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $value }} LoadBalancer service(s) did not get the requested IP"
+            description: "Check that the requested address is inside the pool and not used by another service."
 
     - name: external-dns
       rules:
