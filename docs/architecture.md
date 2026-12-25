@@ -366,11 +366,11 @@ Flux 自身の GitHub 認証情報（deploy key）は `flux bootstrap` が生成
 │  │ kube-prometheus-stack                         │   │
 │  │                                               │   │
 │  │  Prometheus                                   │   │
-│  │  ├── node-exporter           5s scrape        │   │
-│  │  ├── kube-state-metrics     15s scrape        │   │
-│  │  ├── cAdvisor               15s scrape        │   │
-│  │  ├── Cilium / CoreDNS       15s scrape        │   │
-│  │  └── ServiceMonitor (apps)  15s scrape        │   │
+│  │  ├── node-exporter          30s scrape        │   │
+│  │  ├── kube-state-metrics     30s scrape        │   │
+│  │  ├── cAdvisor               10s scrape        │   │
+│  │  ├── API server / CoreDNS   30s scrape        │   │
+│  │  └── ServiceMonitor (apps)  30s scrape        │   │
 │  │       保持期間: 7 日                           │   │
 │  │                                               │   │
 │  │  Recording Rules                              │   │
@@ -422,25 +422,34 @@ sli:* のみ remoteWrite → Grafana Cloud（14 日保持）
 
 | ターゲット | scrape_interval | 備考 |
 |---|---|---|
-| node-exporter | 5s | ノードリソースは高頻度で収集 |
-| kube-state-metrics | 15s | K8s オブジェクトと Flux リソースの状態 |
-| cAdvisor | 15s | コンテナリソース |
-| Cilium / CoreDNS | 15s | インフラコンポーネント |
-| ServiceMonitor (apps) | 15s | アプリメトリクス |
+| node-exporter | 30s | ノードリソース |
+| kube-state-metrics | 30s | K8s オブジェクト、Flux・External Secrets のリソース、Longhorn の volume の状態 |
+| cAdvisor | 10s | コンテナリソース |
+| API server / CoreDNS / external-dns | 30s | インフラコンポーネント |
+| cert-manager | 1m | 証明書の有効期限 |
+| ServiceMonitor (apps) | 30s | アプリメトリクス |
+
+Cilium と etcd は収集していない。
 
 ### アラート設計
 
 ```
 In-Cluster Alertmanager
-  ├── NodeNotReady / DiskPressure / MemoryPressure
+  ├── NodeNotReady / DiskPressure / MemoryPressure / NodeRebooted
+  ├── 2 台以上のノードに同時に届かない（NodesUnreachableTogether）
   ├── PodCrashLooping / OOMKilled
-  ├── Flux リソースが 15 分以上 Ready でない（FluxResourceNotReady / FluxMetricsAbsent）
+  ├── Flux リソースが 15 分以上 Ready でない（FluxResourceNotReady）
+  ├── Secret の同期が 15 分以上失敗（SecretSyncFailing）
+  ├── Longhorn の volume の冗長性低下・停止（LonghornVolumeDegraded / LonghornVolumeFaulted）
+  ├── 上の 3 つの状態を収集できない（ResourceStateMetricsAbsent）
+  ├── Cloudflare の DNS が更新されていない（ExternalDNSSyncStale）
+  ├── talosconfig と break-glass kubeconfig の期限 30 日前（AdminCredentialExpiringSoon）
   ├── 証明書有効期限 7 日前（certmanager_certificate_expiration）
   ├── リソース枯渇（CPU / Memory 使用率閾値超過）
   └── Watchdog → Healthchecks.io（1 分ごと heartbeat）
 
 Healthchecks.io
-  └── heartbeat 途絶（クラスタ全断）→ メール通知
+  └── heartbeat 途絶（クラスタ全断、または Discord への通知の失敗）→ メール通知
 
 Cloudflare Workers
   └── エンドポイント無応答（Tunnel 障害・Gateway 障害）→ Webhook 通知
@@ -481,7 +490,7 @@ infrastructure/
       kustomization.yaml
     config/
       prometheusrule-sli.yaml       # sli:* Recording Rules（5種）
-      prometheusrule-alerts.yaml    # クラスタアラート（Watchdog / Node / Pod / Flux / 証明書 / リソース）
+      prometheusrule-alerts.yaml    # クラスタアラート（Watchdog / Node / Pod / Flux / Secret / Longhorn / DNS / 証明書 / リソース）
       networkpolicy-metrics.yaml    # CiliumNetworkPolicy: intra-ns 自由 / Prometheus scrape / cloudflare-gateway → port 3000
       certificate.yaml              # grafana.yh.k8s.tsuru.run TLS（LAN 向け）
       gateway.yaml                  # Gateway（cilium, 192.168.1.101:443）

@@ -11,8 +11,9 @@ spec:
     - name: watchdog
       rules:
         # クラスタ全断検知用 heartbeat — 常に firing し Healthchecks.io への POST が途絶えると通知
+        # It also stops while Discord delivery keeps failing, so that Healthchecks.io sends the email Discord cannot.
         - alert: Watchdog
-          expr: vector(1)
+          expr: vector(1) unless on() ALERTS{alertname="AlertmanagerClusterFailedToSendAlerts", integration="slack", alertstate="firing"}
           labels:
             severity: none
           annotations:
@@ -29,6 +30,25 @@ spec:
           annotations:
             summary: "Node {{ $labels.node }} is not ready"
             description: "Node {{ $labels.node }} has been in NotReady state for more than 5 minutes."
+
+        # A short network split between the floors recovers before NodeNotReady fires.
+        - alert: NodesUnreachableTogether
+          expr: max_over_time(count(max by (instance) (up{job="node-exporter"}) == 0)[15m:30s]) >= 2
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $value }} nodes were unreachable at the same time"
+            description: "Prometheus lost {{ $value }} nodes at once within the last 15 minutes. Suspect the network between the floors."
+
+        - alert: NodeRebooted
+          expr: |
+            (time() - max by (instance) (node_boot_time_seconds))
+              * on(instance) group_left(nodename) max by (instance, nodename) (node_uname_info) < 600
+          labels:
+            severity: warning
+          annotations:
+            summary: "Node {{ $labels.nodename }} rebooted"
+            description: "{{ $labels.nodename }} started less than 10 minutes ago. If nobody was updating it, check power, temperature, and kernel logs."
 
         - alert: NodeDiskPressure
           expr: kube_node_status_condition{condition="DiskPressure",status="true"} == 1
@@ -114,14 +134,70 @@ spec:
             summary: "Flux {{ $labels.customresource_kind }} {{ $labels.namespace }}/{{ $labels.name }} is not ready"
             description: "{{ $labels.customresource_kind }} {{ $labels.namespace }}/{{ $labels.name }} has not been ready for 15 minutes. Changes in git may not be reaching the cluster."
 
-        - alert: FluxMetricsAbsent
-          expr: absent(gotk_resource_info)
+        # These states come from kube-state-metrics; without them the Flux, External Secrets, and Longhorn alerts stay silent.
+        - alert: ResourceStateMetricsAbsent
+          expr: absent(gotk_resource_info) or absent(eso_resource_info) or absent(longhorn_volume_info)
           for: 15m
           labels:
             severity: warning
           annotations:
-            summary: "Flux resource metrics are missing"
-            description: "kube-state-metrics has not exported gotk_resource_info for 15 minutes, so FluxResourceNotReady cannot fire."
+            summary: "Resource state metrics are missing"
+            description: "kube-state-metrics has stopped exporting the state of Flux, External Secrets, or Longhorn resources, so their alerts cannot fire."
+
+    - name: external-secrets
+      rules:
+        - alert: SecretSyncFailing
+          expr: max by (customresource_kind, namespace, name) (eso_resource_info{ready!="True"})
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.customresource_kind }} {{ with $labels.namespace }}{{ . }}/{{ end }}{{ $labels.name }} is not syncing"
+            description: "Existing Secrets keep working, but changes in 1Password are not reaching the cluster."
+
+    - name: longhorn
+      rules:
+        # Rebuilding the Prometheus volume alone takes up to 25 minutes.
+        - alert: LonghornVolumeDegraded
+          expr: max by (name, namespace, persistentvolumeclaim) (longhorn_volume_info{state="attached", robustness!="healthy"})
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Volume {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} has lost redundancy"
+            description: "Longhorn has not restored every replica for 30 minutes. Losing another node may lose the data."
+
+        - alert: LonghornVolumeFaulted
+          expr: max by (name, namespace, persistentvolumeclaim) (longhorn_volume_info{robustness="faulted"})
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Volume {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} is unavailable"
+            description: "Every Longhorn replica has failed."
+
+    - name: external-dns
+      rules:
+        - alert: ExternalDNSSyncStale
+          expr: time() - external_dns_controller_last_sync_timestamp_seconds > 1800
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "external-dns has not synced for {{ $value | humanizeDuration }}"
+            description: "DNS records in Cloudflare are not being updated."
+
+    - name: credential
+      rules:
+        # Nothing else notices these expiring because they are rarely used.
+        # After reissuing them, set this to the earlier notAfter of the two.
+        - alert: AdminCredentialExpiringSoon
+          expr: vector(1828613106) - time() < 30 * 86400
+          labels:
+            severity: warning
+          annotations:
+            summary: "Cluster admin credentials expire in {{ $value | humanizeDuration }}"
+            description: "Reissue talosconfig and the break-glass kubeconfig in 1Password, then update the date in this rule."
 
     - name: certificate
       rules:

@@ -35,6 +35,7 @@ spec:
       disabled:
         AlertmanagerFailedToSendAlerts: true
         AlertmanagerClusterFailedToSendAlerts: true
+        Watchdog: true
     crds:
       enabled: true
 
@@ -82,12 +83,22 @@ spec:
                 action: keep
 
     # ── kube-state-metrics ──────────────────────────────────
-    # Flux controllers do not export the state of their resources, so expose it here for the flux alert rules.
+    # Flux and External Secrets do not export the state of their resources, and Longhorn is not scraped,
+    # so expose the states the alert rules need here.
     kube-state-metrics:
+      # Without this, the KubeStateMetrics* default rules have no data and never fire.
+      selfMonitor:
+        enabled: true
       rbac:
         extraRules:
           - apiGroups: [source.toolkit.fluxcd.io, kustomize.toolkit.fluxcd.io, helm.toolkit.fluxcd.io]
             resources: [gitrepositories, helmrepositories, helmcharts, kustomizations, helmreleases]
+            verbs: [list, watch]
+          - apiGroups: [external-secrets.io]
+            resources: [externalsecrets, clustersecretstores]
+            verbs: [list, watch]
+          - apiGroups: [longhorn.io]
+            resources: [volumes]
             verbs: [list, watch]
       customResourceState:
         enabled: true
@@ -96,9 +107,9 @@ spec:
             resources:
               - groupVersionKind: {group: kustomize.toolkit.fluxcd.io, version: v1, kind: Kustomization}
                 metricNamePrefix: gotk
-                metrics: &fluxMetrics
+                metrics: &readyMetrics
                   - name: resource_info
-                    help: Current state of a Flux resource.
+                    help: Current state of the resource.
                     each:
                       type: Info
                       info:
@@ -110,16 +121,37 @@ spec:
                       suspended: [spec, suspend]
               - groupVersionKind: {group: helm.toolkit.fluxcd.io, version: v2, kind: HelmRelease}
                 metricNamePrefix: gotk
-                metrics: *fluxMetrics
+                metrics: *readyMetrics
               - groupVersionKind: {group: source.toolkit.fluxcd.io, version: v1, kind: GitRepository}
                 metricNamePrefix: gotk
-                metrics: *fluxMetrics
+                metrics: *readyMetrics
               - groupVersionKind: {group: source.toolkit.fluxcd.io, version: v1, kind: HelmRepository}
                 metricNamePrefix: gotk
-                metrics: *fluxMetrics
+                metrics: *readyMetrics
               - groupVersionKind: {group: source.toolkit.fluxcd.io, version: v1, kind: HelmChart}
                 metricNamePrefix: gotk
-                metrics: *fluxMetrics
+                metrics: *readyMetrics
+              - groupVersionKind: {group: external-secrets.io, version: v1, kind: ExternalSecret}
+                metricNamePrefix: eso
+                metrics: *readyMetrics
+              - groupVersionKind: {group: external-secrets.io, version: v1, kind: ClusterSecretStore}
+                metricNamePrefix: eso
+                metrics: *readyMetrics
+              - groupVersionKind: {group: longhorn.io, version: v1beta2, kind: Volume}
+                metricNamePrefix: longhorn_volume
+                metrics:
+                  - name: info
+                    help: Current state of a Longhorn volume.
+                    each:
+                      type: Info
+                      info:
+                        labelsFromPath:
+                          name: [metadata, name]
+                    labelsFromPath:
+                      namespace: [status, kubernetesStatus, namespace]
+                      persistentvolumeclaim: [status, kubernetesStatus, pvcName]
+                      state: [status, state]
+                      robustness: [status, robustness]
 
     # ── Grafana ─────────────────────────────────────────────
     grafana:
