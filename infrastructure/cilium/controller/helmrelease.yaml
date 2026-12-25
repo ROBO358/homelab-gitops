@@ -5,6 +5,8 @@ metadata:
   namespace: kube-system
 spec:
   interval: 10m
+  # Agents restart one node at a time, which takes longer than the default 5m.
+  timeout: 15m
   serviceAccountName: helm-cilium
   # releaseName must match the bootstrap release name so Flux adopts existing resources
   # (Helm 3.2+ PR #7649: resources with meta.helm.sh/release-name=cilium are adopted)
@@ -87,6 +89,18 @@ spec:
       nodeEncryption: false
 
     envoy:
+      enabled: true
+      updateStrategy:
+        rollingUpdate:
+          maxUnavailable: 1
+
+    # The default of two would restart the agents of two storage nodes at once.
+    updateStrategy:
+      rollingUpdate:
+        maxUnavailable: 1
+    # Scraped by a PodMonitor in the monitoring release. A ServiceMonitor from this chart would also land in the
+    # Talos bootstrap manifest, where its CRD does not exist yet.
+    prometheus:
       enabled: true
 
     gatewayAPI:
