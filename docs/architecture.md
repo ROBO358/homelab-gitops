@@ -12,8 +12,8 @@
 | 項目 | 値 |
 |---|---|
 | クラスタ名 | yh-cluster |
-| OS | Talos Linux v1.14.7 |
-| Kubernetes | v1.36.7 |
+| OS | Talos Linux v1.14.8 |
+| Kubernetes | v1.36.8 |
 | Control Plane | 3 台（HA 構成） |
 | Worker | 3 台 |
 | クラスタ管理 | [yh-talos](https://github.com/ROBO358/yh-talos) リポジトリ |
