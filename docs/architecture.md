@@ -423,7 +423,7 @@ sli:* のみ remoteWrite → Grafana Cloud（14 日保持）
 | ターゲット | scrape_interval | 備考 |
 |---|---|---|
 | node-exporter | 5s | ノードリソースは高頻度で収集 |
-| kube-state-metrics | 15s | K8s オブジェクト状態 |
+| kube-state-metrics | 15s | K8s オブジェクトと Flux リソースの状態 |
 | cAdvisor | 15s | コンテナリソース |
 | Cilium / CoreDNS | 15s | インフラコンポーネント |
 | ServiceMonitor (apps) | 15s | アプリメトリクス |
@@ -434,6 +434,7 @@ sli:* のみ remoteWrite → Grafana Cloud（14 日保持）
 In-Cluster Alertmanager
   ├── NodeNotReady / DiskPressure / MemoryPressure
   ├── PodCrashLooping / OOMKilled
+  ├── Flux リソースが 15 分以上 Ready でない（FluxResourceNotReady / FluxMetricsAbsent）
   ├── 証明書有効期限 7 日前（certmanager_certificate_expiration）
   ├── リソース枯渇（CPU / Memory 使用率閾値超過）
   └── Watchdog → Healthchecks.io（1 分ごと heartbeat）
@@ -480,7 +481,7 @@ infrastructure/
       kustomization.yaml
     config/
       prometheusrule-sli.yaml       # sli:* Recording Rules（5種）
-      prometheusrule-alerts.yaml    # クラスタアラート（Watchdog / Node / Pod / 証明書 / リソース）
+      prometheusrule-alerts.yaml    # クラスタアラート（Watchdog / Node / Pod / Flux / 証明書 / リソース）
       networkpolicy-metrics.yaml    # CiliumNetworkPolicy: intra-ns 自由 / Prometheus scrape / cloudflare-gateway → port 3000
       certificate.yaml              # grafana.yh.k8s.tsuru.run TLS（LAN 向け）
       gateway.yaml                  # Gateway（cilium, 192.168.1.101:443）

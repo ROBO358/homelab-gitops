@@ -102,6 +102,27 @@ spec:
           annotations:
             summary: "Pod {{ $labels.namespace }}/{{ $labels.pod }} was OOMKilled"
 
+    - name: flux
+      rules:
+        # "ready" flips between False and Unknown while Flux retries; dropping it keeps the "for" timer running.
+        - alert: FluxResourceNotReady
+          expr: max by (customresource_kind, namespace, name) (gotk_resource_info{ready!="True", suspended!="true"})
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Flux {{ $labels.customresource_kind }} {{ $labels.namespace }}/{{ $labels.name }} is not ready"
+            description: "{{ $labels.customresource_kind }} {{ $labels.namespace }}/{{ $labels.name }} has not been ready for 15 minutes. Changes in git may not be reaching the cluster."
+
+        - alert: FluxMetricsAbsent
+          expr: absent(gotk_resource_info)
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Flux resource metrics are missing"
+            description: "kube-state-metrics has not exported gotk_resource_info for 15 minutes, so FluxResourceNotReady cannot fire."
+
     - name: certificate
       rules:
         - alert: CertificateExpiringSoon
