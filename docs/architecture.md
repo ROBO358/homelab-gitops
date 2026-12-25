@@ -41,9 +41,9 @@
 | コンポーネント | 状態 | 役割 |
 |---|---|---|
 | Flux v2.10.2 | ✅ | GitOps エンジン（main ブランチを 1 分ごとに同期）|
-| Cilium 1.20.5 | ✅ | CNI / kube-proxy 置き換え / 暗号化 / LB / Gateway |
+| Cilium 1.20.6 | ✅ | CNI / kube-proxy 置き換え / 暗号化 / LB / Gateway |
 | Cilium Gateway API | ✅ | HTTP/HTTPS ルーティング（Envoy ベース）|
-| cert-manager 1.21.3 | ✅ | TLS 証明書自動発行（Let's Encrypt DNS-01 / Cloudflare）|
+| cert-manager 1.21.4 | ✅ | TLS 証明書自動発行（Let's Encrypt DNS-01 / Cloudflare）|
 | Dex v2 | ✅ | GitHub OIDC bridge（`dex.yh.k8s.tsuru.run`）|
 | cloudflare-kubernetes-gateway v0.10.2 | ✅ | Cloudflare Tunnel Gateway API controller (pl4nty) — HTTPRoute で Tunnel ingress + DNS CNAME 自動管理 |
 | Cloudflare Access | ✅ | `*-yh-k8s.tsuru.run` の認証ゲートウェイ（GitHub OAuth、wildcard policy）|
@@ -261,7 +261,7 @@ GitRepository (flux-system/flux-system)
         │           Gateway API v1.6.3 標準 CRDs (7 種)
         ├── cilium.yaml                # Kustomization: cilium + cilium-config (dependsOn: gateway-api-crds)
         │     ├── cilium           →  infrastructure/cilium/controller/
-        │     │     HelmRepository + HelmRelease (Cilium 1.20.5, envoy + gatewayAPI 有効)
+        │     │     HelmRepository + HelmRelease (Cilium 1.20.6, envoy + gatewayAPI 有効)
         │     └── cilium-config    →  infrastructure/cilium/config/
         │           CiliumLoadBalancerIPPool + CiliumL2AnnouncementPolicy
         ├── external-secrets.yaml      # Kustomization: external-secrets + external-secrets-config
@@ -275,7 +275,7 @@ GitRepository (flux-system/flux-system)
         │           defaultDataPath: /var/mnt/longhorn, 3x replicas, default StorageClass
         ├── cert-manager.yaml          # Kustomization: cert-manager + cert-manager-config
         │     ├── cert-manager      →  infrastructure/cert-manager/controller/
-        │     │     Namespace + HelmRepository + HelmRelease (cert-manager v1.21.3)
+        │     │     Namespace + HelmRepository + HelmRelease (cert-manager v1.21.4)
         │     └── cert-manager-config  →  infrastructure/cert-manager/config/
         │           ExternalSecret（Cloudflare API Token）+ ClusterIssuer x2 (staging/prod)
         ├── dex.yaml                   # Kustomization: dex + dex-config (dependsOn: cert-manager-config + external-secrets-config)
