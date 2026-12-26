@@ -50,6 +50,10 @@ spec:
     kubeControllerManager:
       enabled: false
 
+    customRules:
+      # After a control plane reboot, Talos itself connects with 10-minute client certificates.
+      KubeClientCertificateExpiration:
+        for: 15m
     # etcd is a Talos service, not a pod, so the default selector finds nothing.
     kubeEtcd:
       endpoints: [192.168.1.201, 192.168.1.202, 192.168.1.203]
