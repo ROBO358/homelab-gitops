@@ -39,7 +39,12 @@ async function runProbes(env) {
     accessHeaders["CF-Access-Client-Secret"] = env.CF_ACCESS_CLIENT_SECRET;
   }
 
-  const results = await Promise.all(ENDPOINTS.map(ep => probeWithRetry(ep, accessHeaders)));
+  const probes = ENDPOINTS.map(ep => probeWithRetry(ep, accessHeaders));
+  // The address is a secret because this repository is public. It is outside Cloudflare Access, so it must not get the token.
+  if (env.MINECRAFT_URL) {
+    probes.push(probeWithRetry({ name: "Minecraft", url: env.MINECRAFT_URL, expectStatus: 200, hideUrl: true }, {}));
+  }
+  const results = await Promise.all(probes);
   const failures = results.filter(Boolean);
 
   if (failures.length > 0) {
@@ -51,6 +56,8 @@ async function runProbes(env) {
 
 async function probeWithRetry(ep, headers) {
   let lastFailure = null;
+  // Anyone can call the HTTP trigger, so its response must not reveal a hidden address.
+  const where = ep.hideUrl ? "" : ` — ${ep.url}`;
 
   for (let attempt = 1; attempt <= 2; attempt++) {
     if (attempt > 1) {
@@ -66,20 +73,20 @@ async function probeWithRetry(ep, headers) {
       const elapsed = Date.now() - t0;
 
       if (res.status !== ep.expectStatus) {
-        lastFailure = `**${ep.name}**: HTTP ${res.status} (expected ${ep.expectStatus}) — ${ep.url}`;
+        lastFailure = `**${ep.name}**: HTTP ${res.status} (expected ${ep.expectStatus})${where}`;
         console.error(`FAIL attempt=${attempt} ${ep.name} HTTP ${res.status}`);
         continue;
       }
 
       if (elapsed > SLOW_MS) {
         console.warn(`SLOW ${ep.name} attempt=${attempt} ${elapsed}ms`);
-        return `**${ep.name}**: slow response ${elapsed}ms — ${ep.url}`;
+        return `**${ep.name}**: slow response ${elapsed}ms${where}`;
       }
 
       console.log(`OK ${ep.name} attempt=${attempt} ${elapsed}ms`);
       return null;
     } catch (err) {
-      lastFailure = `**${ep.name}**: ${err.message} — ${ep.url}`;
+      lastFailure = `**${ep.name}**: ${err.message}${where}`;
       console.error(`FAIL attempt=${attempt} ${ep.name}: ${err.message}`);
     }
   }

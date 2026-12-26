@@ -10,3 +10,4 @@ crons = ["* * * * *"]
 # Set secrets via tasks:
 #   task worker:secret:discord   (DISCORD_WEBHOOK_URL from 1Password monitoring-discord-worker)
 #   task worker:secret:cf-access (CF_ACCESS_CLIENT_ID / CF_ACCESS_CLIENT_SECRET)
+#   npx wrangler secret put MINECRAFT_URL (http://<playit.gg address>:19132/v1/join)

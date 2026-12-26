@@ -59,7 +59,7 @@
 | kube-prometheus-stack | ✅ | 全メトリクス収集・Grafana・Alertmanager |
 | Grafana Cloud | ✅ | SLI メトリクス長期保存・外部ダッシュボード |
 | Healthchecks.io | ✅ | クラスタ全断の死活検知（Dead man's switch）|
-| Cloudflare Workers | ✅ | 主要エンドポイントの外形監視（grafana-yh-k8s / dex-yh-k8s、毎分・初回失敗即通知）|
+| Cloudflare Workers | ✅ | 主要エンドポイントの外形監視（grafana-yh-k8s / dex-yh-k8s / playit.gg 経由の Minecraft、毎分・初回失敗即通知）|
 
 ---
 
@@ -398,8 +398,9 @@ Flux 自身の GitHub 認証情報（deploy key）は `flux bootstrap` が生成
         └── クラスタ停止時も参照可能
 
 Cloudflare Workers Cron Triggers（毎分）
-└── 主要エンドポイントを外部から定期 probe（grafana-yh-k8s / dex-yh-k8s）
-    ├── CF Access Service Token で認証（CF-Access-Client-Id/Secret ヘッダ）
+└── 主要エンドポイントを外部から定期 probe（grafana-yh-k8s / dex-yh-k8s / playit.gg 経由の Minecraft）
+    ├── grafana / dex は CF Access Service Token で認証（CF-Access-Client-Id/Secret ヘッダ）
+    ├── Minecraft のアドレスは公開しないため、Worker の secret `MINECRAFT_URL` に置く
     └── 初回失敗で即 Discord 通知
 ```
 
