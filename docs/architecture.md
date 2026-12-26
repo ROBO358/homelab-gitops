@@ -429,7 +429,7 @@ sli:* のみ remoteWrite → Grafana Cloud（14 日保持）
 | cAdvisor | 10s | コンテナリソース |
 | API server / CoreDNS / external-dns | 30s | インフラコンポーネント |
 | etcd | 30s | `http://<control plane>:2381`。認証がないため、Talos の Ingress Firewall で worker からだけ許可（yh-talos の `patches/control-plane/12-etcd-metrics-firewall.yaml`） |
-| Cilium（agent / operator） | 30s | ノード間の疎通、内部の表の使用率、LB IP の割り当て。Hubble の通信ごとの metrics は収集しない。agent の 9962 番は、node-exporter の 9100 番と同じく LAN から認証なしで読める |
+| Cilium（agent / operator） | 30s | ノード間の疎通、内部の表の使用率、LB IP の割り当て。Hubble の通信ごとの metrics は収集しない。9962 番と 9963 番は、node-exporter の 9100 番と同じく認証がないため、Talos の Ingress Firewall で LAN と Pod からだけ許可（yh-talos の `patches/all/50-metrics-firewall.yaml`） |
 | cert-manager | 1m | 証明書の有効期限 |
 | ServiceMonitor (apps) | 30s | アプリメトリクス |
 
