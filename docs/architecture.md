@@ -47,7 +47,7 @@
 | Dex v2 | ✅ | GitHub OIDC bridge（`dex.yh.k8s.tsuru.run`）|
 | cloudflare-kubernetes-gateway v0.10.2 | ✅ | Cloudflare Tunnel Gateway API controller (pl4nty) — HTTPRoute で Tunnel ingress + DNS CNAME 自動管理 |
 | Cloudflare Access | ✅ | `*-yh-k8s.tsuru.run` の認証ゲートウェイ（GitHub OAuth、wildcard policy）|
-| Longhorn 1.13.1 | ✅ | 永続ストレージ（worker NVMe /var/mnt/longhorn、3x レプリケーション、default StorageClass）|
+| Longhorn 1.13.1 | ✅ | 永続ストレージ（worker NVMe /var/mnt/longhorn、3x レプリケーション、default StorageClass）、Cloudflare R2 への日次バックアップ |
 | External Secrets Operator | ✅ | 1Password SDK で yh-cluster vault のシークレットを同期 |
 
 ### オブザーバビリティ
@@ -269,10 +269,12 @@ GitRepository (flux-system/flux-system)
         │     │     Namespace + HelmRepository + HelmRelease (ESO v2.15.0)
         │     └── external-secrets-config  →  infrastructure/external-secrets/config/
         │           ClusterSecretStore（1Password SDK、vault: yh-cluster）
-        ├── longhorn.yaml              # Kustomization: longhorn
-        │     └── longhorn  →  infrastructure/longhorn/controller/
-        │           Namespace (pod-security: privileged) + HelmRepository + HelmRelease (Longhorn 1.13.1)
-        │           defaultDataPath: /var/mnt/longhorn, 3x replicas, default StorageClass
+        ├── longhorn.yaml              # Kustomization: longhorn + longhorn-config
+        │     ├── longhorn          →  infrastructure/longhorn/controller/
+        │     │     Namespace (pod-security: privileged) + HelmRepository + HelmRelease (Longhorn 1.13.1)
+        │     │     defaultDataPath: /var/mnt/longhorn, 3x replicas, default StorageClass
+        │     └── longhorn-config   →  infrastructure/longhorn/config/
+        │           ExternalSecret（R2 の認証情報）+ RecurringJob（daily-backup）
         ├── cert-manager.yaml          # Kustomization: cert-manager + cert-manager-config
         │     ├── cert-manager      →  infrastructure/cert-manager/controller/
         │     │     Namespace + HelmRepository + HelmRelease (cert-manager v1.21.4)
@@ -324,6 +326,7 @@ GitRepository (flux-system/flux-system)
   └── Vault: yh-cluster（クラスタ固有シークレット）
         ├── cloudflare-gateway-api-token（pl4nty controller 用: account-id + api-token）
         ├── cloudflare-access-github-oauth（Cloudflare Access GitHub IdP: client-id + client-secret）
+        ├── longhorn-backup-r2（Longhorn のバックアップ先の R2: access-key-id + secret-access-key + endpoint）
         ├── monitoring-grafana-admin（Grafana 管理者パスワード）
         ├── monitoring-grafana-cloud（Grafana Cloud remoteWrite: instance ID + API token）
         ├── monitoring-healthchecks（Healthchecks.io: webhook URL + project UUID + API key）
@@ -340,6 +343,42 @@ External Secrets Operator（ESO v2.15.0）
 
 Flux 自身の GitHub 認証情報（deploy key）は `flux bootstrap` が生成し、
 `flux-system/flux-system` Secret として管理（1Password 対象外）。
+
+---
+
+## バックアップ設計 ✅
+
+失うと作り直せないデータを、毎日クラスタの外の Cloudflare R2 に送る。
+
+| 対象 | 方法 | 保管 |
+|---|---|---|
+| Minecraft の world（PVC `minecraft-be/minecraft-be-data`） | Longhorn の RecurringJob `daily-backup`（4 時 JST） | bucket `yh-cluster-longhorn` に 30 世代 |
+
+Prometheus、Alertmanager、Grafana、sample-app の volume は対象にしない。設定と dashboard は Git から作り直せ、計測値は失っても困らない。
+
+### 対象の追加
+
+PVC に次の 2 つの label を付け、最後のバックアップ（`longhorn_volume_last_backup_at`）が古くなったことを知らせるアラートを、アプリのリポジトリに置く。
+
+```yaml
+recurring-job.longhorn.io/source: enabled
+recurring-job-group.longhorn.io/daily-backup: enabled
+```
+
+### 復元
+
+- **world が壊れた、消えた**: minecraft-be-server-k8s の README の手順で戻す。
+- **クラスタを作り直した**: Longhorn が同じ bucket を読み、以前のバックアップを一覧に出す。戻し方は同じ。
+
+Longhorn を更新したら、minecraft-be-server-k8s の `task restore-backup` で、復元できることを確かめる。
+
+### bucket と token
+
+- bucket は `npx wrangler r2 bucket create yh-cluster-longhorn --location apac` で作る。Terraform の token はクラスタから読める vault にあり、R2 の編集権限を足すと、クラスタを乗っ取られたときに bucket の設定まで変えられるため、Terraform では管理しない。
+- Longhorn に渡す token は、この bucket の Object Read & Write だけに絞る。1Password の `endpoint` は `https://<アカウント ID>.r2.cloudflarestorage.com` で、bucket 名を付けない。
+- 古い世代は Longhorn が消すので、bucket に lock や lifecycle を設定しない。クラスタを乗っ取られると、このバックアップも消されうる。
+- PVC を作り直すと volume 名が変わり、前の volume のバックアップは残り続ける。要らなくなったら `kubectl delete backupvolumes.longhorn.io <名前> -n longhorn-system` で消す。
+- client 側では暗号化しない。R2 の保存時の暗号化だけなので、token を持つ人は world を読める。
 
 ---
 
@@ -568,6 +607,7 @@ kustomize-controller pod (SA: kustomize-controller)
 | external-secrets | flux-external-secrets | flux-external-secrets-applier → cluster-admin |
 | external-secrets-config | flux-external-secrets-config | flux-external-secrets-config-applier → cluster-admin |
 | longhorn | flux-longhorn | flux-longhorn-applier → cluster-admin |
+| longhorn-config | flux-longhorn-config | flux-longhorn-config-scoped → flux-longhorn-config-role |
 | cert-manager | flux-cert-manager | flux-cert-manager-applier → cluster-admin |
 | cert-manager-config | flux-cert-manager-config | flux-cert-manager-config-applier → cluster-admin |
 | dex | flux-dex | flux-dex-applier → cluster-admin |

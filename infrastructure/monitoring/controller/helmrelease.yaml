@@ -176,6 +176,17 @@ spec:
                       persistentvolumeclaim: [status, kubernetesStatus, pvcName]
                       state: [status, state]
                       robustness: [status, robustness]
+                  - name: last_backup_at
+                    help: Time of the data in the last completed backup of a Longhorn volume.
+                    # The time is an empty string for a volume without backups, which is logged as an error by default.
+                    errorLogV: 10
+                    each:
+                      type: Gauge
+                      gauge:
+                        path: [status, lastBackupAt]
+                    labelsFromPath:
+                      namespace: [status, kubernetesStatus, namespace]
+                      persistentvolumeclaim: [status, kubernetesStatus, pvcName]
               - groupVersionKind: {group: longhorn.io, version: v1beta2, kind: Node}
                 metricNamePrefix: longhorn_disk
                 labelsFromPath:

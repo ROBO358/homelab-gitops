@@ -1,0 +1,14 @@
+# Backs up the volumes whose PVC has both of these labels:
+#   recurring-job.longhorn.io/source: enabled
+#   recurring-job-group.longhorn.io/daily-backup: enabled
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: daily-backup
+  namespace: longhorn-system
+spec:
+  task: backup
+  groups: [daily-backup]
+  cron: "0 19 * * *" # 04:00 JST
+  retain: 30
+  concurrency: 1

@@ -39,6 +39,10 @@ spec:
       storageMinimalAvailablePercentage: 25
       # Engines must follow each manager minor; live engine upgrade only works from the previous minor
       concurrentAutomaticEngineUpgradePerNodeLimit: 1
+    # Cloudflare R2. The Secret and the schedule are in infrastructure/longhorn/config.
+    defaultBackupStore:
+      backupTarget: s3://yh-cluster-longhorn@auto/
+      backupTargetCredentialSecret: longhorn-backup-r2
     persistence:
       defaultClass: true
       defaultClassReplicaCount: 3
