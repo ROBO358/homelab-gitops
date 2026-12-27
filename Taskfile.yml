@@ -781,6 +781,18 @@ tasks:
           fi
         done
 
+        echo ""
+        echo "=== App SAs outside their namespace (should all be no) ==="
+        for dir in apps/*/; do
+          sa="flux-$(basename "$dir")"
+          if kubectl auth can-i create deployments --as="system:serviceaccount:flux-system:$sa" -n default 2>&1 | grep -q yes; then
+            echo "FAIL: $sa can deploy into default namespace"
+            fail=1
+          else
+            echo "PASS: $sa cannot deploy across namespaces"
+          fi
+        done
+
         exit $fail
 
   # ────────────────────────────────

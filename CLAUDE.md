@@ -83,7 +83,7 @@ apps/
   <app>/                 # ★ app 1 つにつき 1 ディレクトリ（境界の最小単位）
     kustomization.yaml
     namespace.yaml       # Namespace + PodSecurity label（platform が所有）
-    rbac.yaml            # flux-<app> SA + flux-<app>-role + ClusterRoleBinding
+    rbac.yaml            # flux-<app> SA + flux-<app>-role + RoleBinding（自分の namespace だけ）
     referencegrant.yaml  # cloudflare-gateway ns: allow HTTPRoute from <app> ns
     source.yaml          # GitRepository(<app>-k8s) + Flux Kustomization(<app>)
 ```
