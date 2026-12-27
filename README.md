@@ -46,7 +46,7 @@ apps/
 - [x] Cilium Gateway API — `GatewayClass cilium` + Envoy DaemonSet + Gateway API v1.6.3 CRDs
 - [x] External Secrets Operator + 1Password SDK — `ClusterSecretStore` syncing secrets from 1Password `yh-cluster` vault
 - [x] Longhorn — persistent storage on worker NVMe (`/var/mnt/longhorn`) with 3x replication, default StorageClass
-- [x] Backups — daily Longhorn backups to Cloudflare R2 for the PVCs that opt in with a label
+- [x] Backups — daily to Cloudflare R2: encrypted etcd snapshots, and Longhorn volumes whose PVC opts in with a label
 - [x] cert-manager — Let's Encrypt DNS-01 via Cloudflare (`letsencrypt-staging` + `letsencrypt-prod` ClusterIssuer)
 - [x] Dex OIDC bridge — GitHub connector, HTTPS via cert-manager + Cilium Gateway (`dex.yh.k8s.tsuru.run`)
 - [x] RBAC/OIDC Phase A-2 — kube-apiserver OIDC flags (yh-talos) + kubelogin + `ROBO358 → view` ClusterRoleBinding

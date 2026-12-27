@@ -176,6 +176,18 @@ spec:
             summary: "Volume {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} is unavailable"
             description: "Every Longhorn replica has failed."
 
+    - name: etcd-backup
+      rules:
+        # absent() also covers a CronJob that never succeeded, is suspended, or was deleted.
+        - alert: EtcdBackupStale
+          expr: absent(kube_cronjob_status_last_successful_time{namespace="talos-backup", cronjob="talos-backup"} > time() - 36 * 3600)
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "etcd has no backup from the last 36 hours"
+            description: "Check the jobs in the talos-backup namespace."
+
     - name: disk
       rules:
         # Longhorn reads SMART on the workers only.

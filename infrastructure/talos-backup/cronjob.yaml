@@ -1,0 +1,65 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: talos-backup
+  namespace: talos-backup
+spec:
+  schedule: "30 3 * * *"
+  timeZone: Asia/Tokyo
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 1800
+      # A failed job would keep KubeJobFailed firing even after the next run succeeds.
+      ttlSecondsAfterFinished: 86400
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: talos-backup
+              image: ghcr.io/siderolabs/talos-backup:v0.1.0@sha256:3635df0be0862d71bba7a34dca3e7f7c790887f5c5d0129002191c4c2d92dd15
+              workingDir: /tmp
+              envFrom:
+                - secretRef:
+                    name: talos-backup-r2
+              env:
+                - name: AWS_REGION
+                  value: auto
+                - name: BUCKET
+                  value: yh-cluster-etcd
+                - name: CLUSTER_NAME
+                  value: yh-cluster
+                # The public key in yh-talos .sops.yaml. The cluster cannot read the 1Password vault with the private key.
+                - name: AGE_RECIPIENT_PUBLIC_KEY
+                  value: age1gc05zkpcgh3hh6gpqpauce8yq3jrd6t4d8rh7dtc0ea5qfk3zunsrlgyht
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 128Mi
+                limits:
+                  memory: 256Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+                - name: talos
+                  mountPath: /var/run/secrets/talos.dev
+                  readOnly: true
+          volumes:
+            - name: tmp
+              emptyDir:
+                sizeLimit: 1Gi
+            - name: talos
+              secret:
+                secretName: talos-backup

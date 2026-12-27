@@ -275,6 +275,9 @@ GitRepository (flux-system/flux-system)
         │     │     defaultDataPath: /var/mnt/longhorn, 3x replicas, default StorageClass
         │     └── longhorn-config   →  infrastructure/longhorn/config/
         │           ExternalSecret（R2 の認証情報）+ RecurringJob（daily-backup）
+        ├── talos-backup.yaml          # Kustomization: talos-backup（etcd のバックアップ）
+        │     └── talos-backup      →  infrastructure/talos-backup/
+        │           Namespace + ServiceAccount（talos.dev）+ ExternalSecret（R2 の認証情報）+ CronJob
         ├── cert-manager.yaml          # Kustomization: cert-manager + cert-manager-config
         │     ├── cert-manager      →  infrastructure/cert-manager/controller/
         │     │     Namespace + HelmRepository + HelmRelease (cert-manager v1.21.4)
@@ -327,6 +330,7 @@ GitRepository (flux-system/flux-system)
         ├── cloudflare-gateway-api-token（pl4nty controller 用: account-id + api-token）
         ├── cloudflare-access-github-oauth（Cloudflare Access GitHub IdP: client-id + client-secret）
         ├── longhorn-backup-r2（Longhorn のバックアップ先の R2: access-key-id + secret-access-key + endpoint）
+        ├── talos-backup-r2（etcd のバックアップ先の R2: access-key-id + secret-access-key + endpoint）
         ├── monitoring-grafana-admin（Grafana 管理者パスワード）
         ├── monitoring-grafana-cloud（Grafana Cloud remoteWrite: instance ID + API token）
         ├── monitoring-healthchecks（Healthchecks.io: webhook URL + project UUID + API key）
@@ -353,10 +357,11 @@ Flux 自身の GitHub 認証情報（deploy key）は `flux bootstrap` が生成
 | 対象 | 方法 | 保管 |
 |---|---|---|
 | Minecraft の world（PVC `minecraft-be/minecraft-be-data`） | Longhorn の RecurringJob `daily-backup`（4 時 JST） | bucket `yh-cluster-longhorn` に 30 世代 |
+| etcd（Kubernetes の全オブジェクト） | CronJob `talos-backup`（3 時 30 分 JST）。Talos API で snapshot を取り、age で暗号化する | bucket `yh-cluster-etcd` に 31 日。lock により 30 日間は、クラスタの token では消せない |
 
 Prometheus、Alertmanager、Grafana、sample-app の volume は対象にしない。設定と dashboard は Git から作り直せ、計測値は失っても困らない。
 
-### 対象の追加
+### volume の追加
 
 PVC に次の 2 つの label を付け、最後のバックアップ（`longhorn_volume_last_backup_at`）が古くなったことを知らせるアラートを、アプリのリポジトリに置く。
 
@@ -368,17 +373,32 @@ recurring-job-group.longhorn.io/daily-backup: enabled
 ### 復元
 
 - **world が壊れた、消えた**: minecraft-be-server-k8s の README の手順で戻す。
+- **etcd が過半数を失った**: yh-talos の README の手順で戻す。
 - **クラスタを作り直した**: Longhorn が同じ bucket を読み、以前のバックアップを一覧に出す。戻し方は同じ。
 
-Longhorn を更新したら、minecraft-be-server-k8s の `task restore-backup` で、復元できることを確かめる。
+Longhorn を更新したら minecraft-be-server-k8s の `task restore-backup` で、Talos か Kubernetes を更新したら yh-talos の `task etcd:check-backup` で、復元できることを確かめる。
+
+### etcd のバックアップの権限
+
+- Pod が Talos API を使えるのは、yh-talos の `patches/control-plane/13-etcd-backup.yaml` で許可した namespace `talos-backup` だけで、role は `os:etcd:backup`（snapshot の取得と状態の参照）だけ。この namespace でオブジェクトを作れる人は etcd を丸ごと読めるので、ほかの workload を置かない。
+- Talos は、有効期間が 6 時間の証明書を Secret `talos-backup` に入れ、期限の前に更新する。
+- 暗号化の公開鍵は、yh-talos の `.sops.yaml` と同じもの。秘密鍵は 1Password の Private vault にだけあり、クラスタからは読めない。鍵を変えるときは、CronJob の `AGE_RECIPIENT_PUBLIC_KEY` も変える。
 
 ### bucket と token
 
-- bucket は `npx wrangler r2 bucket create yh-cluster-longhorn --location apac` で作る。Terraform の token はクラスタから読める vault にあり、R2 の編集権限を足すと、クラスタを乗っ取られたときに bucket の設定まで変えられるため、Terraform では管理しない。
-- Longhorn に渡す token は、この bucket の Object Read & Write だけに絞る。1Password の `endpoint` は `https://<アカウント ID>.r2.cloudflarestorage.com` で、bucket 名を付けない。
-- 古い世代は Longhorn が消すので、bucket に lock や lifecycle を設定しない。クラスタを乗っ取られると、このバックアップも消されうる。
+- bucket は Wrangler で作る。Terraform の token はクラスタから読める vault にあり、R2 の編集権限を足すと、クラスタを乗っ取られたときに bucket の設定まで変えられるため、Terraform では管理しない。
+
+  ```sh
+  npx wrangler r2 bucket create yh-cluster-longhorn --location apac
+  npx wrangler r2 bucket create yh-cluster-etcd --location apac
+  npx wrangler r2 bucket lock add yh-cluster-etcd keep-30-days "" --retention-days 30
+  npx wrangler r2 bucket lifecycle add yh-cluster-etcd expire-31-days "" --expire-days 31
+  ```
+
+- token は bucket ごとに作り、その bucket の Object Read & Write だけに絞る。1Password の `endpoint` は `https://<アカウント ID>.r2.cloudflarestorage.com` で、bucket 名を付けない。
+- `yh-cluster-longhorn` の古い世代は Longhorn が消すので、lock や lifecycle を設定しない。クラスタを乗っ取られると、このバックアップも消されうる。
 - PVC を作り直すと volume 名が変わり、前の volume のバックアップは残り続ける。要らなくなったら `kubectl delete backupvolumes.longhorn.io <名前> -n longhorn-system` で消す。
-- client 側では暗号化しない。R2 の保存時の暗号化だけなので、token を持つ人は world を読める。
+- `yh-cluster-longhorn` は client 側で暗号化しない。R2 の保存時の暗号化だけなので、token を持つ人は world を読める。
 
 ---
 
@@ -608,6 +628,7 @@ kustomize-controller pod (SA: kustomize-controller)
 | external-secrets-config | flux-external-secrets-config | flux-external-secrets-config-applier → cluster-admin |
 | longhorn | flux-longhorn | flux-longhorn-applier → cluster-admin |
 | longhorn-config | flux-longhorn-config | flux-longhorn-config-scoped → flux-longhorn-config-role |
+| talos-backup | flux-talos-backup | flux-talos-backup-scoped → flux-talos-backup-role |
 | cert-manager | flux-cert-manager | flux-cert-manager-applier → cluster-admin |
 | cert-manager-config | flux-cert-manager-config | flux-cert-manager-config-applier → cluster-admin |
 | dex | flux-dex | flux-dex-applier → cluster-admin |

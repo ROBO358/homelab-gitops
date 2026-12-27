@@ -60,6 +60,7 @@ infrastructure/
     config/              # ClusterSecretStore（1Password SDK）
   longhorn/              # Longhorn 永続ストレージ
     controller/          # Namespace (pod-security: privileged) / HelmRepository / HelmRelease
+  talos-backup/          # etcd のバックアップ（CronJob → Cloudflare R2）。Talos API の利用は yh-talos がこの namespace だけに許可する
   cert-manager/          # TLS 証明書自動発行（Let's Encrypt DNS-01 / Cloudflare）
     controller/          # Namespace / HelmRepository / HelmRelease
     config/              # ExternalSecret（Cloudflare Token）/ ClusterIssuer x2
@@ -72,7 +73,7 @@ infrastructure/
   rbac-humans/           # 人間ユーザー向け RBAC（OIDC subject → ClusterRole binding）
                          # ClusterRoleBinding: ROBO358(preferred_username) → view
   flux-rbac/             # Flux RBAC（per-Kustomization SA + impersonator）
-                         # ClusterRole flux-impersonator / flux-<name> SA x15 / scoped ClusterRole binding
+                         # ClusterRole flux-impersonator / flux-<name> SA / scoped ClusterRole binding
   cilium/controller/sa.yaml          # helm-cilium SA + binding（kube-system、helm-controller が impersonate）
   cert-manager/controller/sa.yaml    # helm-cert-manager SA + binding（cert-manager）
   dex/controller/sa.yaml             # helm-dex SA + binding（dex）

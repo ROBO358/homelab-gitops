@@ -4,6 +4,9 @@
   "flux": {
     "managerFilePatterns": ["/(^|/)(clusters|infrastructure|apps)/.+\\.ya?ml$/"]
   },
+  "kubernetes": {
+    "managerFilePatterns": ["/^infrastructure/talos-backup/cronjob\\.yaml$/"]
+  },
   "customManagers": [
     {
       "customType": "regex",
