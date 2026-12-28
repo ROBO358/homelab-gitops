@@ -135,19 +135,19 @@ tasks:
   # ────────────────────────────────
 
   admin:save-kubeconfig:
-    desc: "Save current admin@yh-cluster kubeconfig to 1Password yh-cluster vault (run after credential rotation)"
+    desc: "Save current admin@yh-cluster kubeconfig to 1Password yh-cluster-admin vault (run after credential rotation)"
     prompt: "This will overwrite the break-glass kubeconfig in 1Password with the current admin@yh-cluster credentials. Make sure the credentials are valid before proceeding. Continue?"
     cmds:
       - |
         kubectl config view --context=admin@yh-cluster --minify --raw -o yaml > /tmp/break-glass-kubeconfig.yaml
-        if {{.OP_CMD}} document get "yh-cluster-break-glass-kubeconfig" --vault yh-cluster >/dev/null 2>&1; then
-          {{.OP_CMD}} document edit "yh-cluster-break-glass-kubeconfig" /tmp/break-glass-kubeconfig.yaml --vault yh-cluster
-          echo "Updated: yh-cluster-break-glass-kubeconfig in 1Password (yh-cluster vault)"
+        if {{.OP_CMD}} document get "yh-cluster-break-glass-kubeconfig" --vault yh-cluster-admin >/dev/null 2>&1; then
+          {{.OP_CMD}} document edit "yh-cluster-break-glass-kubeconfig" /tmp/break-glass-kubeconfig.yaml --vault yh-cluster-admin
+          echo "Updated: yh-cluster-break-glass-kubeconfig in 1Password (yh-cluster-admin vault)"
         else
           {{.OP_CMD}} document create /tmp/break-glass-kubeconfig.yaml \
-            --vault yh-cluster \
+            --vault yh-cluster-admin \
             --title "yh-cluster-break-glass-kubeconfig"
-          echo "Created: yh-cluster-break-glass-kubeconfig in 1Password (yh-cluster vault)"
+          echo "Created: yh-cluster-break-glass-kubeconfig in 1Password (yh-cluster-admin vault)"
         fi
         rm -f /tmp/break-glass-kubeconfig.yaml
 
@@ -156,7 +156,7 @@ tasks:
     prompt: "This will write admin credentials from 1Password to /tmp/break-glass-kubeconfig.yaml and merge into ~/.kube/config. Continue?"
     cmds:
       - |
-        {{.OP_CMD}} document get "yh-cluster-break-glass-kubeconfig" --vault yh-cluster \
+        {{.OP_CMD}} document get "yh-cluster-break-glass-kubeconfig" --vault yh-cluster-admin \
           > /tmp/break-glass-kubeconfig.yaml || {
           echo "ERROR: could not retrieve kubeconfig from 1Password." >&2
           echo "Run '{{.OP_CMD}} signin' first, or use: talosctl kubeconfig --talosconfig ~/k8s/talhelper/talosconfig" >&2
@@ -176,7 +176,7 @@ tasks:
     cmds:
       - |
         echo "== Checking 1Password document =="
-        if {{.OP_CMD}} document get "yh-cluster-break-glass-kubeconfig" --vault yh-cluster \
+        if {{.OP_CMD}} document get "yh-cluster-break-glass-kubeconfig" --vault yh-cluster-admin \
             | grep -q "server:"; then
           echo "PASS: break-glass kubeconfig exists and contains server URL"
         else
@@ -1013,14 +1013,14 @@ tasks:
     dir: grafana-cloud/terraform
     cmds:
       - |
-        export TF_VAR_grafana_url=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster --field url --reveal)
-        export TF_VAR_grafana_auth=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster --field token --reveal)
-        export TF_VAR_prometheus_datasource_name=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster --field datasource_name --reveal)
-        export TF_VAR_connections_api_access_token=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster --field connections_token --reveal)
-        export TF_VAR_stack_id=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster --field stack_id --reveal)
-        export TF_VAR_healthchecks_project_uuid=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster --field project-uuid --reveal)
-        export TF_VAR_healthchecks_api_key=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster --field api-key --reveal)
-        export TF_VAR_discord_webhook_url=$(op.exe item get "monitoring-discord-grafana-cloud" --vault yh-cluster --field webhook-url --reveal)
+        export TF_VAR_grafana_url=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster-admin --field url --reveal)
+        export TF_VAR_grafana_auth=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster-admin --field token --reveal)
+        export TF_VAR_prometheus_datasource_name=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster-admin --field datasource_name --reveal)
+        export TF_VAR_connections_api_access_token=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster-admin --field connections_token --reveal)
+        export TF_VAR_stack_id=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster-admin --field stack_id --reveal)
+        export TF_VAR_healthchecks_project_uuid=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster-admin --field project-uuid --reveal)
+        export TF_VAR_healthchecks_api_key=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster-admin --field api-key --reveal)
+        export TF_VAR_discord_webhook_url=$(op.exe item get "monitoring-discord-grafana-cloud" --vault yh-cluster-admin --field webhook-url --reveal)
         terraform plan
 
   grafana-cloud:apply:
@@ -1029,14 +1029,14 @@ tasks:
     prompt: "This will create/update Grafana Cloud resources. Continue?"
     cmds:
       - |
-        export TF_VAR_grafana_url=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster --field url --reveal)
-        export TF_VAR_grafana_auth=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster --field token --reveal)
-        export TF_VAR_prometheus_datasource_name=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster --field datasource_name --reveal)
-        export TF_VAR_connections_api_access_token=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster --field connections_token --reveal)
-        export TF_VAR_stack_id=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster --field stack_id --reveal)
-        export TF_VAR_healthchecks_project_uuid=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster --field project-uuid --reveal)
-        export TF_VAR_healthchecks_api_key=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster --field api-key --reveal)
-        export TF_VAR_discord_webhook_url=$(op.exe item get "monitoring-discord-grafana-cloud" --vault yh-cluster --field webhook-url --reveal)
+        export TF_VAR_grafana_url=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster-admin --field url --reveal)
+        export TF_VAR_grafana_auth=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster-admin --field token --reveal)
+        export TF_VAR_prometheus_datasource_name=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster-admin --field datasource_name --reveal)
+        export TF_VAR_connections_api_access_token=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster-admin --field connections_token --reveal)
+        export TF_VAR_stack_id=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster-admin --field stack_id --reveal)
+        export TF_VAR_healthchecks_project_uuid=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster-admin --field project-uuid --reveal)
+        export TF_VAR_healthchecks_api_key=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster-admin --field api-key --reveal)
+        export TF_VAR_discord_webhook_url=$(op.exe item get "monitoring-discord-grafana-cloud" --vault yh-cluster-admin --field webhook-url --reveal)
         terraform apply -auto-approve
 
   grafana-cloud:destroy:
@@ -1045,14 +1045,14 @@ tasks:
     prompt: "This will DELETE all Grafana Cloud resources managed by Terraform. Continue?"
     cmds:
       - |
-        export TF_VAR_grafana_url=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster --field url --reveal)
-        export TF_VAR_grafana_auth=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster --field token --reveal)
-        export TF_VAR_prometheus_datasource_name=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster --field datasource_name --reveal)
-        export TF_VAR_connections_api_access_token=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster --field connections_token --reveal)
-        export TF_VAR_stack_id=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster --field stack_id --reveal)
-        export TF_VAR_healthchecks_project_uuid=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster --field project-uuid --reveal)
-        export TF_VAR_healthchecks_api_key=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster --field api-key --reveal)
-        export TF_VAR_discord_webhook_url=$(op.exe item get "monitoring-discord-grafana-cloud" --vault yh-cluster --field webhook-url --reveal)
+        export TF_VAR_grafana_url=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster-admin --field url --reveal)
+        export TF_VAR_grafana_auth=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster-admin --field token --reveal)
+        export TF_VAR_prometheus_datasource_name=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster-admin --field datasource_name --reveal)
+        export TF_VAR_connections_api_access_token=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster-admin --field connections_token --reveal)
+        export TF_VAR_stack_id=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster-admin --field stack_id --reveal)
+        export TF_VAR_healthchecks_project_uuid=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster-admin --field project-uuid --reveal)
+        export TF_VAR_healthchecks_api_key=$(op.exe item get "grafana-cloud-terraform" --vault yh-cluster-admin --field api-key --reveal)
+        export TF_VAR_discord_webhook_url=$(op.exe item get "monitoring-discord-grafana-cloud" --vault yh-cluster-admin --field webhook-url --reveal)
         terraform destroy
 
   # ────────────────────────────────
@@ -1070,12 +1070,12 @@ tasks:
     dir: cloudflare-zero-trust/terraform
     cmds:
       - |
-        export TF_VAR_api_token=$({{.OP_CMD}} item get "cloudflare-access-terraform-token" --vault yh-cluster --field api-token --reveal)
-        export TF_VAR_account_id=$({{.OP_CMD}} item get "cloudflare-access-terraform-token" --vault yh-cluster --field account-id --reveal)
-        export TF_VAR_team_name=$({{.OP_CMD}} item get "cloudflare-access-terraform-token" --vault yh-cluster --field team-name --reveal)
-        export TF_VAR_allowed_email=$({{.OP_CMD}} item get "cloudflare-access-terraform-token" --vault yh-cluster --field allowed-email --reveal)
-        export TF_VAR_github_oauth_client_id=$({{.OP_CMD}} item get "cloudflare-access-github-oauth" --vault yh-cluster --field client-id --reveal)
-        export TF_VAR_github_oauth_client_secret=$({{.OP_CMD}} item get "cloudflare-access-github-oauth" --vault yh-cluster --field client-secret --reveal)
+        export TF_VAR_api_token=$({{.OP_CMD}} item get "cloudflare-access-terraform-token" --vault yh-cluster-admin --field api-token --reveal)
+        export TF_VAR_account_id=$({{.OP_CMD}} item get "cloudflare-access-terraform-token" --vault yh-cluster-admin --field account-id --reveal)
+        export TF_VAR_team_name=$({{.OP_CMD}} item get "cloudflare-access-terraform-token" --vault yh-cluster-admin --field team-name --reveal)
+        export TF_VAR_allowed_email=$({{.OP_CMD}} item get "cloudflare-access-terraform-token" --vault yh-cluster-admin --field allowed-email --reveal)
+        export TF_VAR_github_oauth_client_id=$({{.OP_CMD}} item get "cloudflare-access-github-oauth" --vault yh-cluster-admin --field client-id --reveal)
+        export TF_VAR_github_oauth_client_secret=$({{.OP_CMD}} item get "cloudflare-access-github-oauth" --vault yh-cluster-admin --field client-secret --reveal)
         terraform plan
 
   cf-access:apply:
@@ -1084,12 +1084,12 @@ tasks:
     prompt: "This will create/update Cloudflare Zero Trust resources (Access app, IdP, service token). Continue?"
     cmds:
       - |
-        export TF_VAR_api_token=$({{.OP_CMD}} item get "cloudflare-access-terraform-token" --vault yh-cluster --field api-token --reveal)
-        export TF_VAR_account_id=$({{.OP_CMD}} item get "cloudflare-access-terraform-token" --vault yh-cluster --field account-id --reveal)
-        export TF_VAR_team_name=$({{.OP_CMD}} item get "cloudflare-access-terraform-token" --vault yh-cluster --field team-name --reveal)
-        export TF_VAR_allowed_email=$({{.OP_CMD}} item get "cloudflare-access-terraform-token" --vault yh-cluster --field allowed-email --reveal)
-        export TF_VAR_github_oauth_client_id=$({{.OP_CMD}} item get "cloudflare-access-github-oauth" --vault yh-cluster --field client-id --reveal)
-        export TF_VAR_github_oauth_client_secret=$({{.OP_CMD}} item get "cloudflare-access-github-oauth" --vault yh-cluster --field client-secret --reveal)
+        export TF_VAR_api_token=$({{.OP_CMD}} item get "cloudflare-access-terraform-token" --vault yh-cluster-admin --field api-token --reveal)
+        export TF_VAR_account_id=$({{.OP_CMD}} item get "cloudflare-access-terraform-token" --vault yh-cluster-admin --field account-id --reveal)
+        export TF_VAR_team_name=$({{.OP_CMD}} item get "cloudflare-access-terraform-token" --vault yh-cluster-admin --field team-name --reveal)
+        export TF_VAR_allowed_email=$({{.OP_CMD}} item get "cloudflare-access-terraform-token" --vault yh-cluster-admin --field allowed-email --reveal)
+        export TF_VAR_github_oauth_client_id=$({{.OP_CMD}} item get "cloudflare-access-github-oauth" --vault yh-cluster-admin --field client-id --reveal)
+        export TF_VAR_github_oauth_client_secret=$({{.OP_CMD}} item get "cloudflare-access-github-oauth" --vault yh-cluster-admin --field client-secret --reveal)
         terraform apply -auto-approve
 
   cf-access:destroy:
@@ -1098,12 +1098,12 @@ tasks:
     prompt: "This will DELETE all Cloudflare Zero Trust resources managed by Terraform (Access app, IdP, policies). Continue?"
     cmds:
       - |
-        export TF_VAR_api_token=$({{.OP_CMD}} item get "cloudflare-access-terraform-token" --vault yh-cluster --field api-token --reveal)
-        export TF_VAR_account_id=$({{.OP_CMD}} item get "cloudflare-access-terraform-token" --vault yh-cluster --field account-id --reveal)
-        export TF_VAR_team_name=$({{.OP_CMD}} item get "cloudflare-access-terraform-token" --vault yh-cluster --field team-name --reveal)
-        export TF_VAR_allowed_email=$({{.OP_CMD}} item get "cloudflare-access-terraform-token" --vault yh-cluster --field allowed-email --reveal)
-        export TF_VAR_github_oauth_client_id=$({{.OP_CMD}} item get "cloudflare-access-github-oauth" --vault yh-cluster --field client-id --reveal)
-        export TF_VAR_github_oauth_client_secret=$({{.OP_CMD}} item get "cloudflare-access-github-oauth" --vault yh-cluster --field client-secret --reveal)
+        export TF_VAR_api_token=$({{.OP_CMD}} item get "cloudflare-access-terraform-token" --vault yh-cluster-admin --field api-token --reveal)
+        export TF_VAR_account_id=$({{.OP_CMD}} item get "cloudflare-access-terraform-token" --vault yh-cluster-admin --field account-id --reveal)
+        export TF_VAR_team_name=$({{.OP_CMD}} item get "cloudflare-access-terraform-token" --vault yh-cluster-admin --field team-name --reveal)
+        export TF_VAR_allowed_email=$({{.OP_CMD}} item get "cloudflare-access-terraform-token" --vault yh-cluster-admin --field allowed-email --reveal)
+        export TF_VAR_github_oauth_client_id=$({{.OP_CMD}} item get "cloudflare-access-github-oauth" --vault yh-cluster-admin --field client-id --reveal)
+        export TF_VAR_github_oauth_client_secret=$({{.OP_CMD}} item get "cloudflare-access-github-oauth" --vault yh-cluster-admin --field client-secret --reveal)
         terraform destroy
 
   # ────────────────────────────────
@@ -1127,7 +1127,7 @@ tasks:
     dir: workers/probe
     cmds:
       - |
-        url=$(op.exe item get "monitoring-discord-worker" --vault yh-cluster --field webhook-url --reveal)
+        url=$(op.exe item get "monitoring-discord-worker" --vault yh-cluster-admin --field webhook-url --reveal)
         echo "$url" | npx wrangler secret put DISCORD_WEBHOOK_URL
         echo "DISCORD_WEBHOOK_URL set from 1Password."
 

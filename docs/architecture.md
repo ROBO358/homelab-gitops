@@ -326,19 +326,22 @@ GitRepository (flux-system/flux-system)
   ├── Vault: Private
   │     └── "Service Account Auth Token: yh-cluster"（ESO 認証用 SA Token）
   │           ※ task eso:bootstrap-secret で cluster に手動投入（Flux 管理外）
-  └── Vault: yh-cluster（クラスタ固有シークレット）
-        ├── cloudflare-gateway-api-token（pl4nty controller 用: account-id + api-token）
+  ├── Vault: yh-cluster（クラスタが読むシークレット）
+  │     ├── cloudflare-gateway-api-token（pl4nty controller 用: account-id + api-token）
+  │     ├── longhorn-backup-r2（Longhorn のバックアップ先の R2: access-key-id + secret-access-key + endpoint）
+  │     ├── talos-backup-r2（etcd のバックアップ先の R2: access-key-id + secret-access-key + endpoint）
+  │     ├── monitoring-grafana-admin（Grafana 管理者パスワード）
+  │     ├── monitoring-grafana-cloud（Grafana Cloud remoteWrite: instance ID + API token）
+  │     ├── monitoring-healthchecks（Healthchecks.io: webhook URL + project UUID + API key）
+  │     ├── monitoring-discord-int-grafana（In-Cluster Alertmanager → Discord: webhook-url に /slack suffix 必須）
+  │     └── その他アプリシークレット
+  └── Vault: yh-cluster-admin（管理用。ESO の Service Account には権限を付けない）
+        ├── yh-cluster-break-glass-kubeconfig（緊急用の admin kubeconfig）
+        ├── cloudflare-access-terraform-token（Terraform 用 Cloudflare API token + account ID）
         ├── cloudflare-access-github-oauth（Cloudflare Access GitHub IdP: client-id + client-secret）
-        ├── longhorn-backup-r2（Longhorn のバックアップ先の R2: access-key-id + secret-access-key + endpoint）
-        ├── talos-backup-r2（etcd のバックアップ先の R2: access-key-id + secret-access-key + endpoint）
-        ├── monitoring-grafana-admin（Grafana 管理者パスワード）
-        ├── monitoring-grafana-cloud（Grafana Cloud remoteWrite: instance ID + API token）
-        ├── monitoring-healthchecks（Healthchecks.io: webhook URL + project UUID + API key）
-        ├── monitoring-discord-int-grafana（In-Cluster Alertmanager → Discord: webhook-url に /slack suffix 必須）
-        ├── monitoring-discord-grafana-cloud（Grafana Cloud → Discord: ネイティブ Discord webhook URL）
-        ├── monitoring-discord-worker（Cloudflare Workers probe → Discord: ネイティブ Discord webhook URL）
         ├── grafana-cloud-terraform（Terraform 用 Grafana SA token + connections token + stack ID）
-        └── その他アプリシークレット
+        ├── monitoring-discord-grafana-cloud（Grafana Cloud → Discord: ネイティブ Discord webhook URL）
+        └── monitoring-discord-worker（Cloudflare Workers probe → Discord: ネイティブ Discord webhook URL）
 
 External Secrets Operator（ESO v2.15.0）
   └── ClusterSecretStore: onepassword（1Password SDK provider）
@@ -386,7 +389,7 @@ Longhorn を更新したら minecraft-be-server-k8s の `task restore-backup` �
 
 ### bucket と token
 
-- bucket は Wrangler で作る。Terraform の token はクラスタから読める vault にあり、R2 の編集権限を足すと、クラスタを乗っ取られたときに bucket の設定まで変えられるため、Terraform では管理しない。
+- bucket は Wrangler で作る。Terraform の token に R2 の編集権限を足さずに済むよう、Terraform では管理しない。
 
   ```sh
   npx wrangler r2 bucket create yh-cluster-longhorn --location apac
@@ -533,7 +536,8 @@ Cloudflare Workers
   ├── monitoring-grafana-cloud       → ESO → Secret（username: Prometheus instance ID, password: Cloud Access Policy token）
   ├── monitoring-grafana-admin       → ESO → Secret（username + password: Grafana 管理者認証情報）
   ├── monitoring-healthchecks        → ESO → Secret（webhook-url: Healthchecks.io ping URL）
-  ├── monitoring-discord-int-grafana → ESO → Secret（webhook-url: Discord URL + /slack suffix 必須、Alertmanager slack_configs 用）
+  └── monitoring-discord-int-grafana → ESO → Secret（webhook-url: Discord URL + /slack suffix 必須、Alertmanager slack_configs 用）
+1Password（yh-cluster-admin vault）
   └── monitoring-discord-grafana-cloud → Terraform variable（Discord native URL、Grafana Cloud contact point 用）
 ```
 
