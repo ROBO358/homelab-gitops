@@ -14,6 +14,7 @@ spec:
   # scoped SA (e.g. flux-sample-app), achieving tenant isolation in the workload tier.
   dependsOn:
     - name: flux-rbac
+    - name: external-secrets-config  # ExternalSecrets of the apps
     - name: cloudflare-gateway-config  # ReferenceGrant targets cloudflare-gateway ns
   sourceRef:
     kind: GitRepository
