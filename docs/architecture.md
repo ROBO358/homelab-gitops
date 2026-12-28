@@ -761,4 +761,4 @@ Access policy は Tunnel / Gateway とは**独立した** Cloudflare アカウ�
 | `restrict-tunnel-hostname` | HTTPRoute（親: cloudflare Gateway）| hostname が `*-yh-k8s.tsuru.run` で終わらないと Deny |
 | `protect-cloudflare-gateway` | Gateway DELETE（cloudflare-gateway ns）| flux-system-root 以外からの DELETE を Deny |
 | `restrict-rbac-rules` | ClusterRole | `verbs: ["*"]` を custom API group で使用すると Deny |
-| `restrict-token-secret` | Secret（ServiceAccount token、bootstrap token）| `system:masters` 以外からの作成と変更を Deny。Prometheus の ServiceAccount の token だけ許可 |
+| `restrict-token-secret` | Secret（ServiceAccount token、bootstrap token）| 作成と変更を Deny。例外は、Prometheus の ServiceAccount の token と、Talos（`system:masters`）が作る bootstrap token。ほかの token は `kubectl create token` で作る |
