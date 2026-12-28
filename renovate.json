@@ -15,9 +15,32 @@
       "matchStrings": ["github\\.com/kubernetes-sigs/gateway-api/releases/download/(?<currentValue>v[^/]+)/"],
       "datasourceTemplate": "github-releases",
       "depNameTemplate": "kubernetes-sigs/gateway-api"
+    },
+    {
+      "customType": "regex",
+      "description": "Gateway controller source, pinned to the commit of a tag",
+      "managerFilePatterns": ["/^infrastructure/cloudflare-gateway/controller/gitrepository\\.yaml$/"],
+      "matchStrings": ["tag: (?<currentValue>v\\S+)\\s+commit: (?<currentDigest>[0-9a-f]{40})"],
+      "datasourceTemplate": "github-tags",
+      "depNameTemplate": "pl4nty/cloudflare-kubernetes-gateway"
     }
   ],
   "packageRules": [
+    {
+      "description": "With a commit, the flux manager follows the default branch instead of the tag; the custom manager updates these sources",
+      "matchManagers": ["flux"],
+      "matchDatasources": ["git-refs"],
+      "enabled": false
+    },
+    {
+      "description": "The source and the image of the gateway controller are released together. GHCR has no release dates, so waiting would hold back only the source; check the release date before approving",
+      "matchDepNames": ["pl4nty/cloudflare-kubernetes-gateway", "ghcr.io/pl4nty/cloudflare-kubernetes-gateway"],
+      "groupName": "cloudflare-kubernetes-gateway",
+      "separateMinorPatch": true,
+      "separateMultipleMinor": true,
+      "minimumReleaseAge": null,
+      "dependencyDashboardApproval": true
+    },
     {
       "description": "Cilium and the Gateway API version it supports move together with yh-talos",
       "matchDepNames": ["cilium", "kubernetes-sigs/gateway-api"],

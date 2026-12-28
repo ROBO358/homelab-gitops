@@ -7,4 +7,7 @@ spec:
   interval: 1h
   url: https://github.com/pl4nty/cloudflare-kubernetes-gateway
   ref:
+    # The author can move a tag, and this source is applied with rights close to cluster-admin.
+    # Flux uses the commit; Renovate updates both lines together.
     tag: v0.10.2
+    commit: bc62f526b791e5f3fcb0fb936b5783949fd00ced
