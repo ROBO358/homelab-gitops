@@ -538,7 +538,7 @@ Cloudflare Workers
 CronJob `image-scan`（5 時 JST）が、Pod で動いているすべてのイメージを Grype で調べ、CISA の一覧（Known Exploited Vulnerabilities）に載った脆弱性があるイメージごとに、アラート `KnownExploitedImage` を Alertmanager に送る。
 
 - 直っていなければ翌日の検査がアラートを延ばす。直ったイメージのアラートは、次の検査の 2 時間後に終わる。
-- 検査が失敗すると `KubeJobFailed` が届く。検査が失敗した日は、直っていないイメージのアラートも終わる。
+- 検査が失敗すると `KubeJobFailed` が届く。取得できないイメージがあっても、残りは調べて通知する。脆弱性のデータベースやイメージの一覧を取得できず、検査を始められなかった日は、直っていないイメージのアラートも終わる。
 - 動いているイメージの一覧は kube-state-metrics から取る。kubelet、etcd、Talos は Pod ではないので対象外。
 - イメージは初回だけ取得し、パッケージの一覧（SBOM）を、イメージの digest を名前にして PVC `image-scan-cache` に保存する。毎日取得するのは、脆弱性のデータベース、新しいイメージ、SBOM が古い順に 2 個のイメージ、SBOM で該当が出たイメージ。
 - SBOM には Go のプログラムがどの関数を含むかが載らないので、該当が出たイメージは直接調べ直し、その結果を通知する。
