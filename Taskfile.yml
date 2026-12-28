@@ -339,7 +339,7 @@ tasks:
           containers:
             - name: writer
               image: busybox:1.36
-              command: ["sh","-c","echo hello-longhorn > /data/test.txt && cat /data/test.txt && sleep 5"]
+              command: ["sh","-c","echo hello-longhorn > /data/test.txt && cat /data/test.txt && sleep 30"]
               volumeMounts:
                 - name: data
                   mountPath: /data
@@ -352,6 +352,10 @@ tasks:
       - |
         echo "== Pod logs =="
         kubectl -n default logs longhorn-smoke-test
+      - |
+        echo "== The UI must not answer other pods =="
+        kubectl -n default exec longhorn-smoke-test -- \
+          wget -q -T 5 -O /dev/null http://longhorn-frontend.{{.LONGHORN_NS}} 2>&1 | grep 'timed out'
 
   # ────────────────────────────────
   # cert-manager: certificate automation
@@ -797,16 +801,16 @@ tasks:
         echo "=== Rights removed in the chart values (should all be no) ==="
         check_cannot() {
           local sa="$1"; shift
-          if kubectl auth can-i "$@" --as="system:serviceaccount:$sa" -n default 2>&1 | grep -q yes; then
+          if kubectl auth can-i "$@" --as="system:serviceaccount:$sa" 2>&1 | grep -q yes; then
             echo "FAIL: $sa can $*"
             fail=1
           else
             echo "PASS: $sa cannot $*"
           fi
         }
-        check_cannot monitoring:monitoring-grafana get secrets
-        check_cannot monitoring:monitoring-kube-state-metrics list secrets
-        check_cannot external-secrets:external-secrets create serviceaccounts --subresource=token
+        check_cannot monitoring:monitoring-grafana get secrets -n monitoring
+        check_cannot monitoring:monitoring-kube-state-metrics list secrets -n monitoring
+        check_cannot external-secrets:external-secrets create serviceaccounts --subresource=token -n flux-system
 
         exit $fail
 

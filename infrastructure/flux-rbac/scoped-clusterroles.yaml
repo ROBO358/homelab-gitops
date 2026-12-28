@@ -56,6 +56,9 @@ rules:
   - apiGroups: [longhorn.io]
     resources: [recurringjobs]
     verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [networking.k8s.io]
+    resources: [networkpolicies]
+    verbs: [get, list, watch, create, update, patch, delete]
   - apiGroups: [external-secrets.io]
     resources: [externalsecrets]
     verbs: [get, list, watch, create, update, patch, delete]
@@ -463,7 +466,6 @@ rules:
   - apiGroups: [rbac.authorization.k8s.io]
     resources: [clusterroles]
     resourceNames:
-      - monitoring-grafana-clusterrole
       - monitoring-kube-prometheus-admission
       - monitoring-kube-prometheus-operator
       - monitoring-kube-prometheus-prometheus

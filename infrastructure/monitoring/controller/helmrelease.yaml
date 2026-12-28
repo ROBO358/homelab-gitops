@@ -113,13 +113,8 @@ spec:
       # Without this, the KubeStateMetrics* default rules have no data and never fire.
       selfMonitor:
         enabled: true
-      # The chart's default list without secrets, which would allow reading every Secret. Nothing uses kube_secret_*.
-      collectors:
-        [certificatesigningrequests, configmaps, cronjobs, daemonsets, deployments, endpointslices,
-        horizontalpodautoscalers, ingresses, jobs, leases, limitranges, mutatingwebhookconfigurations, namespaces,
-        networkpolicies, nodes, persistentvolumeclaims, persistentvolumes, poddisruptionbudgets, pods, replicasets,
-        replicationcontrollers, resourcequotas, services, statefulsets, storageclasses,
-        validatingwebhookconfigurations, volumeattachments]
+      # Nothing uses kube_secret_*, and this collector would allow reading every Secret.
+      collectorsExclude: [secrets]
       rbac:
         extraRules:
           - apiGroups: [source.toolkit.fluxcd.io, kustomize.toolkit.fluxcd.io, helm.toolkit.fluxcd.io]
@@ -212,7 +207,7 @@ spec:
 
     # ── Grafana ─────────────────────────────────────────────
     grafana:
-      # The sidecars only read this namespace. The default ClusterRole would allow reading every Secret.
+      # The sidecars only read ConfigMaps of this namespace. The defaults would allow reading every Secret in the cluster.
       rbac:
         namespaced: true
       admin:
@@ -251,7 +246,10 @@ spec:
         # Dashboards only come from this namespace. Watching ALL lets any namespace that can create a labeled ConfigMap
         # feed the sidecar, which leaked the Grafana admin credentials before chart 95 (GHSA-w924-56xw-8jfv).
         dashboards:
+          resource: configmap
           searchNamespace: monitoring
+        datasources:
+          resource: configmap
 
     # ── Alertmanager ────────────────────────────────────────
     alertmanager:
