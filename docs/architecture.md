@@ -618,7 +618,7 @@ kustomize-controller pod (SA: kustomize-controller)
   │
   ├── Kustomization に spec.serviceAccountName が設定されている場合
   │     → controller は指定 SA を impersonate して API 操作
-  │     例: cilium Kustomization → flux-cilium SA (cluster-admin via flux-cilium-applier)
+  │     例: cilium Kustomization → flux-cilium SA (flux-cilium-role via flux-cilium-scoped)
   │
   └── spec.serviceAccountName が未設定の場合
         → --default-service-account=flux-system-root にフォールバック
@@ -631,23 +631,23 @@ kustomize-controller pod (SA: kustomize-controller)
 |---|---|---|
 | flux-system (root) | flux-system-root | flux-system-root-applier → cluster-admin |
 | flux-rbac | (--default → flux-system-root) | 同上 |
-| gateway-api-crds | flux-gateway-api-crds | flux-gateway-api-crds-applier → cluster-admin |
-| cilium | flux-cilium | flux-cilium-applier → cluster-admin |
-| cilium-config | flux-cilium-config | flux-cilium-config-applier → cluster-admin |
-| external-secrets | flux-external-secrets | flux-external-secrets-applier → cluster-admin |
-| external-secrets-config | flux-external-secrets-config | flux-external-secrets-config-applier → cluster-admin |
-| longhorn | flux-longhorn | flux-longhorn-applier → cluster-admin |
+| gateway-api-crds | flux-gateway-api-crds | flux-gateway-api-crds-scoped → flux-gateway-api-crds-role |
+| cilium | flux-cilium | flux-cilium-scoped → flux-cilium-role |
+| cilium-config | flux-cilium-config | flux-cilium-config-scoped → flux-cilium-config-role |
+| external-secrets | flux-external-secrets | flux-external-secrets-scoped → flux-external-secrets-role |
+| external-secrets-config | flux-external-secrets-config | flux-external-secrets-config-scoped → flux-external-secrets-config-role |
+| longhorn | flux-longhorn | flux-longhorn-scoped → flux-longhorn-role |
 | longhorn-config | flux-longhorn-config | flux-longhorn-config-scoped → flux-longhorn-config-role |
 | talos-backup | flux-talos-backup | flux-talos-backup-scoped → flux-talos-backup-role |
-| cert-manager | flux-cert-manager | flux-cert-manager-applier → cluster-admin |
-| cert-manager-config | flux-cert-manager-config | flux-cert-manager-config-applier → cluster-admin |
-| dex | flux-dex | flux-dex-applier → cluster-admin |
-| dex-config | flux-dex-config | flux-dex-config-applier → cluster-admin |
-| rbac-humans | flux-rbac-humans | flux-rbac-humans-applier → cluster-admin |
-| cloudflare-gateway | flux-cloudflare-gateway | flux-cloudflare-gateway-applier → cluster-admin |
-| cloudflare-gateway-config | flux-cloudflare-gateway-config | flux-cloudflare-gateway-config-applier → cluster-admin |
-| monitoring | flux-monitoring | flux-monitoring-applier → cluster-admin |
-| monitoring-config | flux-monitoring-config | flux-monitoring-config-applier → cluster-admin |
+| cert-manager | flux-cert-manager | flux-cert-manager-scoped → flux-cert-manager-role |
+| cert-manager-config | flux-cert-manager-config | flux-cert-manager-config-scoped → flux-cert-manager-config-role |
+| dex | flux-dex | flux-dex-scoped → flux-dex-role |
+| dex-config | flux-dex-config | flux-dex-config-scoped → flux-dex-config-role |
+| rbac-humans | flux-rbac-humans | flux-rbac-humans-scoped → flux-rbac-humans-role |
+| cloudflare-gateway | flux-cloudflare-gateway | flux-cloudflare-gateway-scoped → flux-cloudflare-gateway-role |
+| cloudflare-gateway-config | flux-cloudflare-gateway-config | flux-cloudflare-gateway-config-scoped → flux-cloudflare-gateway-config-role |
+| monitoring | flux-monitoring | flux-monitoring-scoped → flux-monitoring-role |
+| monitoring-config | flux-monitoring-config | flux-monitoring-config-scoped → flux-monitoring-config-role |
 
 全 SA は `flux-system` namespace に配置し、label `app.kubernetes.io/part-of: flux-rbac` で識別する。
 
