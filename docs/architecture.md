@@ -340,7 +340,7 @@ GitRepository (flux-system/flux-system)
   │     ├── monitoring-grafana-admin（Grafana 管理者パスワード）
   │     ├── monitoring-grafana-cloud（Grafana Cloud remoteWrite: instance ID + API token）
   │     ├── monitoring-healthchecks（Healthchecks.io: webhook URL + project UUID + API key）
-  │     ├── monitoring-discord-int-grafana（In-Cluster Alertmanager → Discord: webhook-url に /slack suffix 必須）
+  │     ├── monitoring-discord-int-grafana（In-Cluster Alertmanager → Discord: ネイティブ Discord webhook URL）
   │     └── その他アプリシークレット
   └── Vault: yh-cluster-admin（管理用。ESO の Service Account には権限を付けない）
         ├── yh-cluster-break-glass-kubeconfig（緊急用の admin kubeconfig）
@@ -559,7 +559,7 @@ CronJob `image-scan`（5 時 JST）が、Pod で動いているすべてのイ�
   ├── monitoring-grafana-cloud       → ESO → Secret（username: Prometheus instance ID, password: Cloud Access Policy token）
   ├── monitoring-grafana-admin       → ESO → Secret（username + password: Grafana 管理者認証情報）
   ├── monitoring-healthchecks        → ESO → Secret（webhook-url: Healthchecks.io ping URL）
-  └── monitoring-discord-int-grafana → ESO → Secret（webhook-url: Discord URL + /slack suffix 必須、Alertmanager slack_configs 用）
+  └── monitoring-discord-int-grafana → ESO → Secret（discord-webhook-url: Discord native URL、Alertmanager discord_configs 用）
 1Password（yh-cluster-admin vault）
   └── monitoring-discord-grafana-cloud → Terraform variable（Discord native URL、Grafana Cloud contact point 用）
 ```
@@ -577,7 +577,7 @@ infrastructure/
       externalsecret-grafana-admin.yaml
       externalsecret-grafana-cloud.yaml
       externalsecret-healthchecks.yaml
-      externalsecret-discord.yaml   # monitoring-discord-int-grafana（/slack suffix 必須）
+      externalsecret-discord.yaml   # monitoring-discord-int-grafana
       kustomization.yaml
     config/
       prometheusrule-sli.yaml       # sli:* Recording Rules（5種）

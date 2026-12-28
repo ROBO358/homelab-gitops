@@ -13,7 +13,7 @@ spec:
         # クラスタ全断検知用 heartbeat — 常に firing し Healthchecks.io への POST が途絶えると通知
         # It also stops while Discord delivery keeps failing, so that Healthchecks.io sends the email Discord cannot.
         - alert: Watchdog
-          expr: vector(1) unless on() ALERTS{alertname="AlertmanagerClusterFailedToSendAlerts", integration="slack", alertstate="firing"}
+          expr: vector(1) unless on() ALERTS{alertname="AlertmanagerClusterFailedToSendAlerts", integration="discord", alertstate="firing"}
           labels:
             severity: none
           annotations:
