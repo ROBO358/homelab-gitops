@@ -1,0 +1,66 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: image-scan
+  namespace: image-scan
+spec:
+  schedule: "0 5 * * *"
+  timeZone: Asia/Tokyo
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 7200
+      # A failed job would keep KubeJobFailed firing even after the next run succeeds.
+      ttlSecondsAfterFinished: 86400
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: grype
+              # The debug variant has the shell for scan.sh.
+              image: docker.io/anchore/grype:v0.124.0-debug@sha256:305513897637ed1fcd405162c87e3d584df1ed82e5670fc21819b14ae7f35401
+              command: [/busybox/sh, /scan/scan.sh]
+              env:
+                - name: XDG_CACHE_HOME
+                  value: /tmp
+                - name: GRYPE_LOG_LEVEL
+                  value: error
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 512Mi
+                limits:
+                  # The Grafana image alone takes 1.6Gi.
+                  memory: 4Gi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+                - name: cache
+                  mountPath: /cache
+                - name: scan
+                  mountPath: /scan
+                  readOnly: true
+          volumes:
+            - name: tmp
+              emptyDir:
+                sizeLimit: 10Gi
+            - name: cache
+              persistentVolumeClaim:
+                claimName: image-scan-cache
+            - name: scan
+              configMap:
+                name: image-scan

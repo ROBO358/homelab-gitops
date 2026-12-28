@@ -1,0 +1,33 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: allow-image-scan
+  namespace: monitoring
+specs:
+  - endpointSelector:
+      matchLabels:
+        app.kubernetes.io/name: kube-state-metrics
+    ingress:
+      - fromEndpoints:
+          - matchLabels:
+              io.kubernetes.pod.namespace: image-scan
+        toPorts:
+          - ports:
+              - port: "8080"
+                protocol: TCP
+  # Alertmanager has no login, so this keeps the scan from creating silences.
+  - endpointSelector:
+      matchLabels:
+        app.kubernetes.io/name: alertmanager
+    ingress:
+      - fromEndpoints:
+          - matchLabels:
+              io.kubernetes.pod.namespace: image-scan
+        toPorts:
+          - ports:
+              - port: "9093"
+                protocol: TCP
+            rules:
+              http:
+                - method: POST
+                  path: /api/v2/alerts

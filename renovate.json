@@ -5,7 +5,7 @@
     "managerFilePatterns": ["/(^|/)(clusters|infrastructure|apps)/.+\\.ya?ml$/"]
   },
   "kubernetes": {
-    "managerFilePatterns": ["/^infrastructure/talos-backup/cronjob\\.yaml$/"]
+    "managerFilePatterns": ["/^infrastructure/(talos-backup|image-scan)/cronjob\\.yaml$/"]
   },
   "customManagers": [
     {

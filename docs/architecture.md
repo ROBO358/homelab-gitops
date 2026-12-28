@@ -57,6 +57,7 @@
 | Hubble Relay | ✅ | クラスタ内ネットワークフロー収集 |
 | Hubble UI | ✅ | ネットワークフローの可視化 |
 | kube-prometheus-stack | ✅ | 全メトリクス収集・Grafana・Alertmanager |
+| image-scan | ✅ | 動いているイメージの日次検査（Grype）。悪用が確認された脆弱性だけを Discord に通知 |
 | Grafana Cloud | ✅ | SLI メトリクス長期保存・外部ダッシュボード |
 | Healthchecks.io | ✅ | クラスタ全断の死活検知（Dead man's switch）|
 | Cloudflare Workers | ✅ | 主要エンドポイントの外形監視（grafana-yh-k8s / dex-yh-k8s / playit.gg 経由の Minecraft、毎分・初回失敗即通知）|
@@ -279,6 +280,9 @@ GitRepository (flux-system/flux-system)
         ├── talos-backup.yaml          # Kustomization: talos-backup（etcd のバックアップ）
         │     └── talos-backup      →  infrastructure/talos-backup/
         │           Namespace + ServiceAccount（talos.dev）+ ExternalSecret（R2 の認証情報）+ CronJob
+        ├── image-scan.yaml            # Kustomization: image-scan（動いているイメージの脆弱性の検査）
+        │     └── image-scan        →  infrastructure/image-scan/
+        │           Namespace + CiliumNetworkPolicy + PVC + ConfigMap（script）+ CronJob
         ├── cert-manager.yaml          # Kustomization: cert-manager + cert-manager-config
         │     ├── cert-manager      →  infrastructure/cert-manager/controller/
         │     │     Namespace + HelmRepository + HelmRelease (cert-manager v1.21.4)
@@ -368,7 +372,7 @@ Flux 自身の GitHub 認証情報（deploy key）は `flux bootstrap` が生成
 | Minecraft の world（PVC `minecraft-be/minecraft-be-data`） | Longhorn の RecurringJob `daily-backup`（4 時 JST） | bucket `yh-cluster-longhorn` に 30 世代 |
 | etcd（Kubernetes の全オブジェクト） | CronJob `talos-backup`（3 時 30 分 JST）。Talos API で snapshot を取り、age で暗号化する | bucket `yh-cluster-etcd` に 31 日。lock により 30 日間は、クラスタの token では消せない |
 
-Prometheus、Alertmanager、Grafana、sample-app の volume は対象にしない。設定と dashboard は Git から作り直せ、計測値は失っても困らない。
+Prometheus、Alertmanager、Grafana、sample-app、image-scan の volume は対象にしない。設定と dashboard は Git から作り直せ、計測値は失っても困らない。
 
 ### volume の追加
 
@@ -518,6 +522,7 @@ In-Cluster Alertmanager
   ├── Cloudflare の DNS が更新されていない（ExternalDNSSyncStale）
   ├── talosconfig と break-glass kubeconfig の期限 30 日前（AdminCredentialExpiringSoon）
   ├── 証明書有効期限 7 日前（certmanager_certificate_expiration）
+  ├── 悪用が確認された脆弱性のあるイメージ（KnownExploitedImage。CronJob image-scan が送る）
   ├── リソース枯渇（CPU / Memory 使用率閾値超過）
   └── Watchdog → Healthchecks.io（1 分ごと heartbeat）
 
@@ -527,6 +532,18 @@ Healthchecks.io
 Cloudflare Workers
   └── エンドポイント無応答（Tunnel 障害・Gateway 障害）→ Webhook 通知
 ```
+
+### イメージの検査
+
+CronJob `image-scan`（5 時 JST）が、Pod で動いているすべてのイメージを Grype で調べ、CISA の一覧（Known Exploited Vulnerabilities）に載った脆弱性があるイメージごとに、アラート `KnownExploitedImage` を Alertmanager に送る。
+
+- 直っていなければ翌日の検査がアラートを延ばす。直ったイメージのアラートは、次の検査の 2 時間後に終わる。
+- 検査が失敗すると `KubeJobFailed` が届く。検査が失敗した日は、直っていないイメージのアラートも終わる。
+- 動いているイメージの一覧は kube-state-metrics から取る。kubelet、etcd、Talos は Pod ではないので対象外。
+- イメージは初回だけ取得し、パッケージの一覧（SBOM）を、イメージの digest を名前にして PVC `image-scan-cache` に保存する。毎日取得するのは、脆弱性のデータベース、新しいイメージ、SBOM が古い順に 2 個のイメージ、SBOM で該当が出たイメージ。
+- SBOM には Go のプログラムがどの関数を含むかが載らないので、該当が出たイメージは直接調べ直し、その結果を通知する。
+- SBOM は digest と照合した中身から作り、検査のたびに、SBOM に記録された digest が動いているイメージのものと同じか確かめる。起動後に取得するソフト（Minecraft のサーバー本体）は、イメージに含まれないので対象外。
+- 手動で動かすとき: `kubectl -n image-scan create job --from=cronjob/image-scan image-scan-manual`
 
 ### TLS 証明書監視の方針
 
@@ -566,6 +583,7 @@ infrastructure/
       prometheusrule-sli.yaml       # sli:* Recording Rules（5種）
       prometheusrule-alerts.yaml    # クラスタアラート（Watchdog / Node / Pod / Flux / Secret / Longhorn / DNS / 証明書 / リソース）
       networkpolicy-metrics.yaml    # CiliumNetworkPolicy: intra-ns 自由 / Prometheus scrape / cloudflare-gateway → port 3000
+      networkpolicy-image-scan.yaml # CiliumNetworkPolicy: image-scan ns → kube-state-metrics / Alertmanager（アラートの送信だけ）
       certificate.yaml              # grafana.yh.k8s.tsuru.run TLS（LAN 向け）
       gateway.yaml                  # Gateway（cilium, 192.168.1.101:443）
       httproute.yaml                # HTTPRoute → monitoring-grafana:80（LAN: grafana.yh.k8s.tsuru.run）
@@ -639,6 +657,7 @@ kustomize-controller pod (SA: kustomize-controller)
 | longhorn | flux-longhorn | flux-longhorn-scoped → flux-longhorn-role |
 | longhorn-config | flux-longhorn-config | flux-longhorn-config-scoped → flux-longhorn-config-role |
 | talos-backup | flux-talos-backup | flux-talos-backup-scoped → flux-talos-backup-role |
+| image-scan | flux-image-scan | flux-image-scan-scoped → flux-image-scan-role |
 | cert-manager | flux-cert-manager | flux-cert-manager-scoped → flux-cert-manager-role |
 | cert-manager-config | flux-cert-manager-config | flux-cert-manager-config-scoped → flux-cert-manager-config-role |
 | dex | flux-dex | flux-dex-scoped → flux-dex-role |
