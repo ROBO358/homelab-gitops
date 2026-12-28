@@ -82,10 +82,11 @@ ROBO358/<app-name>-k8s          # app リポ（あなたが作る）
 └── .github/workflows/build.yml  # build → ghcr.io push → manifests tag 更新
 
 ROBO358/homelab-gitops           # このリポ（platform 側）
-└── apps/<app-name>/             # ★ここに 5 ファイルを追加するだけ
+└── apps/<app-name>/             # ★ここにファイルを追加するだけ
     ├── kustomization.yaml
     ├── namespace.yaml           # platform が Namespace を所有
     ├── rbac.yaml                # Flux SA + ClusterRole
+    ├── externalsecret.yaml      # 1Password から作る Secret（使うアプリだけ）
     ├── referencegrant.yaml      # Cloudflare Tunnel の cross-ns 許可
     └── source.yaml              # GitRepository + Flux Kustomization
 ```
@@ -174,12 +175,15 @@ sed -i "s/sample-app/<app-name>/g" apps/<app-name>/*.yaml
 
 # apps/kustomization.yaml に 1 行追記
 echo "  - <app-name>" >> apps/kustomization.yaml
+
+# 1Password を使う: infrastructure/external-secrets/config/clustersecretstore.yaml の conditions に <app-name> を足す
+# 1Password を使わない: apps/<app-name>/externalsecret.yaml と、kustomization.yaml のその行を消す
 ```
 
 **注意**: `infrastructure/flux-rbac/` や `infrastructure/cloudflare-gateway/config/` には**触らない**（app ごとの RBAC は `apps/<app-name>/rbac.yaml` に集約されている）。
 
 ```bash
-git add apps/
+git add apps/ infrastructure/external-secrets/
 git commit -m "feat(apps): add <app-name>"
 git push
 ```
@@ -215,7 +219,8 @@ curl -k https://<app-name>.yh.k8s.tsuru.run
 |---|---|---|
 | `HTTPRoute Accepted=False` | `sample-app` namespace の ReferenceGrant が入っていない | `kubectl -n cloudflare-gateway get referencegrant` で確認。`apps` Kustomization が Ready か確認 |
 | `ImagePullBackOff` | ghcr image が private | GitHub UI で package visibility を Public に変更 |
-| `Forbidden` でリソース作成失敗 | `flux-<app>-role` の verbs が足りない | `apps/<app>/rbac.yaml` に不足 API group / verbs を追加 |
+| `Forbidden` でリソース作成失敗 | `flux-<app>-role` の verbs が足りない | `apps/<app>/rbac.yaml` に不足 API group / verbs を追加。ExternalSecret は権限を足さず、`apps/<app>/externalsecret.yaml` に置く |
+| ExternalSecret が `could not get secret data from provider` | ClusterSecretStore の `conditions` に namespace がない | `infrastructure/external-secrets/config/clustersecretstore.yaml` に足す |
 | cert-manager が証明書を発行しない | DNS A レコードが Cloudflare proxy ON になっている | DNS proxy を **DNS only**（灰色雲）に変更 |
 | `context deadline exceeded` | 初回 PVC Binding が遅い | `kubectl -n <app-name> get pvc` で Bound になるまで待つ（Longhorn が初期化中）|
 | Tunnel の HTTPRoute が `No endpoints` | `ciliumnetworkpolicy.yaml` で cloudflare-gateway ns からのアクセスが deny | CNP で `io.kubernetes.pod.namespace: cloudflare-gateway` からの ingress を許可しているか確認 |
