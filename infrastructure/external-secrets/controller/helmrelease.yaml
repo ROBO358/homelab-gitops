@@ -33,3 +33,6 @@ spec:
   values:
     installCRDs: true
     replicaCount: 1
+    rbac:
+      # No store logs in with a ServiceAccount. This right would allow a token for flux-system-root (cluster-admin).
+      serviceAccountTokenCreate: false

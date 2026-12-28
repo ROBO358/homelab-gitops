@@ -793,6 +793,21 @@ tasks:
           fi
         done
 
+        echo ""
+        echo "=== Rights removed in the chart values (should all be no) ==="
+        check_cannot() {
+          local sa="$1"; shift
+          if kubectl auth can-i "$@" --as="system:serviceaccount:$sa" -n default 2>&1 | grep -q yes; then
+            echo "FAIL: $sa can $*"
+            fail=1
+          else
+            echo "PASS: $sa cannot $*"
+          fi
+        }
+        check_cannot monitoring:monitoring-grafana get secrets
+        check_cannot monitoring:monitoring-kube-state-metrics list secrets
+        check_cannot external-secrets:external-secrets create serviceaccounts --subresource=token
+
         exit $fail
 
   # ────────────────────────────────
