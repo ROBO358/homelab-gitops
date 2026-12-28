@@ -11,3 +11,5 @@ resources:
   - protect-cloudflare-gateway-binding.yaml
   - restrict-lan-hostname.yaml
   - restrict-lan-hostname-binding.yaml
+  - restrict-token-secret.yaml
+  - restrict-token-secret-binding.yaml

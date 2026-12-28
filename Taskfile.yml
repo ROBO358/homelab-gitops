@@ -947,6 +947,31 @@ tasks:
         kubectl delete clusterrole test-escalate-with-resourcenames --ignore-not-found
 
         echo ""
+        echo "=== Secrets that the API server accepts as credentials ==="
+        eso=system:serviceaccount:external-secrets:external-secrets
+        create_secret() {
+          kubectl --as=$eso -n "$1" create --dry-run=server -f - <<EOF
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: policy-test
+          annotations:
+            kubernetes.io/service-account.name: $3
+        type: $2
+        EOF
+        }
+        expect_denied "token Secret for flux-system-root" \
+          create_secret flux-system kubernetes.io/service-account-token flux-system-root
+        expect_denied "bootstrap token Secret" \
+          create_secret kube-system bootstrap.kubernetes.io/token none
+        expect_denied "Prometheus token Secret changed to another service account" \
+          kubectl --as=$eso -n {{.MONITORING_NS}} annotate --dry-run=server --overwrite \
+            secret monitoring-kube-prometheus-prometheus-token kubernetes.io/service-account.name=helm-monitoring
+        expect_allowed "token Secret for Prometheus" \
+          create_secret {{.MONITORING_NS}} kubernetes.io/service-account-token monitoring-kube-prometheus-prometheus
+        expect_allowed "ordinary Secret" create_secret flux-system Opaque none
+
+        echo ""
         if [ $fail -eq 0 ]; then
           echo "ALL PASS: Phase D policies are working correctly"
         else
