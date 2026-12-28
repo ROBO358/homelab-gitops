@@ -13,3 +13,5 @@ resources:
   - restrict-lan-hostname-binding.yaml
   - restrict-token-secret.yaml
   - restrict-token-secret-binding.yaml
+  - restrict-node-bootstrap.yaml
+  - restrict-node-bootstrap-binding.yaml

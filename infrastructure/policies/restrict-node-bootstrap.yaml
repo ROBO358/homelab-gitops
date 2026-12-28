@@ -1,0 +1,19 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: restrict-node-bootstrap
+  labels:
+    app.kubernetes.io/part-of: policies
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["certificates.k8s.io"]
+        apiVersions: ["v1"]
+        operations: ["CREATE"]
+        resources: ["certificatesigningrequests"]
+  validations:
+    # The bootstrap token is in a Secret, and its requests for a node certificate are approved automatically
+    - expression: "!('system:bootstrappers' in request.userInfo.groups)"
+      message: "Nodes cannot join while the policy restrict-node-bootstrap is active; see docs/architecture.md"
+      reason: Forbidden

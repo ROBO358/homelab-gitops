@@ -120,7 +120,7 @@ read-only 系 verb: allowed ✅  /  write 系・Secret: Forbidden ❌
 | `issuer.url` | `https://dex.yh.k8s.tsuru.run` | Dex の issuer URL |
 | `issuer.audiences` | `kubelogin` | Dex static client ID |
 | `claimMappings.username` | claim `preferred_username`、prefix なし | GitHub login `ROBO358` をそのまま使用 |
-| `claimMappings.groups` | claim `groups`、prefix なし | 現時点で空配列（orgs なし）、将来の拡張用 |
+| `claimValidationRules` | `claims.sub` が管理者の GitHub ユーザ ID と一致 | Dex はどの GitHub アカウントのログインも通すため、API サーバーで本人に限る。token の `groups` は使わない（Dex が `system:masters` を名乗れてしまうため） |
 | `issuer.certificateAuthority` | **未指定** | Dex cert は Let's Encrypt public CA。system bundle で検証可能 |
 
 ---
@@ -314,6 +314,7 @@ GitRepository (flux-system/flux-system)
                     protect-cloudflare-gateway（cloudflare-gateway ns の Gateway DELETE 保護）
                     restrict-rbac-rules（ClusterRole wildcard verb 禁止）
                     restrict-token-secret（API サーバーの認証に使える Secret の作成と変更を禁止）
+                    restrict-node-bootstrap（ノードの参加を禁止）
 ```
 
 アプリごとの `HTTPRoute` / `Gateway` リソースは各アプリの namespace に配置する。
@@ -762,3 +763,13 @@ Access policy は Tunnel / Gateway とは**独立した** Cloudflare アカウ�
 | `protect-cloudflare-gateway` | Gateway DELETE（cloudflare-gateway ns）| flux-system-root 以外からの DELETE を Deny |
 | `restrict-rbac-rules` | ClusterRole | `verbs: ["*"]` を custom API group で使用すると Deny |
 | `restrict-token-secret` | Secret（ServiceAccount token、bootstrap token）| 作成と変更を Deny。例外は、Prometheus の ServiceAccount の token と、Talos（`system:masters`）が作る bootstrap token。ほかの token は `kubectl create token` で作る |
+| `restrict-node-bootstrap` | CertificateSigningRequest | bootstrap token による要求を Deny。参加済みのノードの更新は許可 |
+
+ノードを追加するとき、初期化するとき、Kubernetes の CA を替えるときは、bootstrap token による証明書の要求が必要になる。その間だけ policy を外す。
+
+```bash
+flux suspend kustomization policies
+kubectl delete validatingadmissionpolicybinding restrict-node-bootstrap
+# 全ノードが Ready になったら戻す
+flux resume kustomization policies
+```
