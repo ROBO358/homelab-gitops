@@ -348,6 +348,9 @@ External Secrets Operator（ESO v2.15.0）
         └── ExternalSecret → Kubernetes Secret（各 namespace）
 ```
 
+- ClusterSecretStore を使える namespace は、`conditions` に書いたものだけ。新しい namespace で使うときは足す。
+- アプリの ExternalSecret も、このリポジトリの `apps/<namespace>/externalsecret.yaml` に置く。アプリのリポジトリには ExternalSecret を作る権限がない。
+
 Flux 自身の GitHub 認証情報（deploy key）は `flux bootstrap` が生成し、
 `flux-system/flux-system` Secret として管理（1Password 対象外）。
 

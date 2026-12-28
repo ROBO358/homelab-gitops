@@ -255,14 +255,15 @@ tasks:
     # Note: dataFrom.extract を使用（全フィールドを一括取得）
     #       Secret のキーは 1Password のフィールドラベルと一致する（例: password）
     cmds:
-      - defer: kubectl -n default delete externalsecret,secret eso-smoke-test --ignore-not-found
+      - defer: kubectl -n sample-app delete externalsecret,secret eso-smoke-test --ignore-not-found
+      - defer: kubectl -n default delete externalsecret eso-smoke-test --ignore-not-found
       - |
-        cat <<EOF | kubectl apply -f -
+        for ns in sample-app default; do
+        cat <<EOF | kubectl -n $ns apply -f -
         apiVersion: external-secrets.io/v1
         kind: ExternalSecret
         metadata:
           name: eso-smoke-test
-          namespace: default
         spec:
           refreshInterval: 1h
           secretStoreRef:
@@ -274,10 +275,11 @@ tasks:
             - extract:
                 key: eso-smoke-test
         EOF
+        done
       - |
-        echo "Waiting for Secret default/eso-smoke-test (up to 60s)..."
+        echo "Waiting for Secret sample-app/eso-smoke-test (up to 60s)..."
         for i in $(seq 1 30); do
-          val=$(kubectl -n default get secret eso-smoke-test \
+          val=$(kubectl -n sample-app get secret eso-smoke-test \
                 -o jsonpath='{.data.password}' 2>/dev/null | base64 -d 2>/dev/null)
           if [ -n "$val" ]; then
             echo "Secret synced: password=<${#val} chars>"
@@ -286,10 +288,13 @@ tasks:
           sleep 2
         done
         if [ -z "$val" ]; then
-          echo "Timed out. Check: kubectl describe externalsecret eso-smoke-test" >&2
-          kubectl -n default describe externalsecret eso-smoke-test 2>/dev/null | tail -20 >&2
+          echo "Timed out. Check: kubectl -n sample-app describe externalsecret eso-smoke-test" >&2
+          kubectl -n sample-app describe externalsecret eso-smoke-test 2>/dev/null | tail -20 >&2
           exit 1
         fi
+      - |
+        echo "The store must refuse namespaces that are not in its conditions"
+        kubectl -n default wait externalsecret/eso-smoke-test --for=condition=Ready=false --timeout=60s
 
   # ────────────────────────────────
   # longhorn: Longhorn storage lifecycle
@@ -798,7 +803,7 @@ tasks:
         done
 
         echo ""
-        echo "=== Rights removed in the chart values (should all be no) ==="
+        echo "=== Rights removed on purpose (should all be no) ==="
         check_cannot() {
           local sa="$1"; shift
           if kubectl auth can-i "$@" --as="system:serviceaccount:$sa" 2>&1 | grep -q yes; then
@@ -811,6 +816,9 @@ tasks:
         check_cannot monitoring:monitoring-grafana get secrets -n monitoring
         check_cannot monitoring:monitoring-kube-state-metrics list secrets -n monitoring
         check_cannot external-secrets:external-secrets create serviceaccounts --subresource=token -n flux-system
+        for dir in apps/*/; do
+          check_cannot "flux-system:flux-$(basename "$dir")" create externalsecrets.external-secrets.io -n "$(basename "$dir")"
+        done
 
         exit $fail
 
