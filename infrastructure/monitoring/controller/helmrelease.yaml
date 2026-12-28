@@ -78,6 +78,9 @@ spec:
                   targetLabel: node
       prometheusSpec:
         retention: 7d
+        # Apps create ServiceMonitors, which could otherwise send the token of Prometheus to them
+        arbitraryFSAccessThroughSMs:
+          deny: true
         # Resend firing alerts to Alertmanager every 30s (default 1m).
         # Needed to achieve ~30-60s Healthchecks.io heartbeat cadence.
         additionalArgs:
