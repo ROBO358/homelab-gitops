@@ -15,5 +15,5 @@ spec:
   validations:
     # The bootstrap token is in a Secret, and its requests for a node certificate are approved automatically
     - expression: "!('system:bootstrappers' in request.userInfo.groups)"
-      message: "Nodes cannot join while the policy restrict-node-bootstrap is active; see docs/architecture.md"
+      message: "Nodes cannot join while the policy restrict-node-bootstrap is active; README.md of yh-talos describes how to allow it"
       reason: Forbidden

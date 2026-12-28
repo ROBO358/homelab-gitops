@@ -120,7 +120,8 @@ read-only 系 verb: allowed ✅  /  write 系・Secret: Forbidden ❌
 | `issuer.url` | `https://dex.yh.k8s.tsuru.run` | Dex の issuer URL |
 | `issuer.audiences` | `kubelogin` | Dex static client ID |
 | `claimMappings.username` | claim `preferred_username`、prefix なし | GitHub login `ROBO358` をそのまま使用 |
-| `claimValidationRules` | `claims.sub` が管理者の GitHub ユーザ ID と一致 | Dex はどの GitHub アカウントのログインも通すため、API サーバーで本人に限る。token の `groups` は使わない（Dex が `system:masters` を名乗れてしまうため） |
+| `claimValidationRules` | `claims.sub` と `claims.preferred_username` が管理者の値と一致 | Dex はどの GitHub アカウントのログインも通すため、API サーバーで本人に限る。`sub` は GitHub のユーザ ID と Dex の connector の `id` から決まるので、`id` を変えるときは合わせて変える |
+| `claimMappings.groups` | **未指定** | token の `groups` を使うと、Dex が `system:masters` を名乗れてしまう |
 | `issuer.certificateAuthority` | **未指定** | Dex cert は Let's Encrypt public CA。system bundle で検証可能 |
 
 ---
@@ -765,11 +766,4 @@ Access policy は Tunnel / Gateway とは**独立した** Cloudflare アカウ�
 | `restrict-token-secret` | Secret（ServiceAccount token、bootstrap token）| 作成と変更を Deny。例外は、Prometheus の ServiceAccount の token と、Talos（`system:masters`）が作る bootstrap token。ほかの token は `kubectl create token` で作る |
 | `restrict-node-bootstrap` | CertificateSigningRequest | bootstrap token による要求を Deny。参加済みのノードの更新は許可 |
 
-ノードを追加するとき、初期化するとき、Kubernetes の CA を替えるときは、bootstrap token による証明書の要求が必要になる。その間だけ policy を外す。
-
-```bash
-flux suspend kustomization policies
-kubectl delete validatingadmissionpolicybinding restrict-node-bootstrap
-# 全ノードが Ready になったら戻す
-flux resume kustomization policies
-```
+ノードの追加、初期化、Kubernetes の CA のローテーション、etcd の復元には bootstrap token が要るので、そのあいだだけ `restrict-node-bootstrap` を外す。手順は yh-talos の README の「ノードの参加を許可する」にある。
