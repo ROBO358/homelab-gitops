@@ -1,0 +1,50 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: restrict-app-names
+  labels:
+    app.kubernetes.io/part-of: policies
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    # cloudflare-gateway holds the tunnel, and some tasks run tests in default
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values: [cloudflare-gateway, default]
+    resourceRules:
+      - apiGroups: ["gateway.networking.k8s.io"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["gateways", "httproutes"]
+      - apiGroups: ["cert-manager.io"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["certificates"]
+  variables:
+    - name: kind
+      expression: "request.resource.resource"
+    - name: spec
+      expression: "dyn(object.spec)"
+    - name: tunnel
+      expression: "variables.kind == 'httproutes' && variables.spec.parentRefs.exists(p, has(p.namespace) && p.namespace == 'cloudflare-gateway')"
+    # Add services here whose name is not the one of their namespace
+    - name: name
+      expression: "(object.metadata.namespace == 'monitoring' ? 'grafana' : object.metadata.namespace) + (variables.tunnel ? '-yh-k8s.tsuru.run' : '.yh.k8s.tsuru.run')"
+  validations:
+    # external-dns takes the name of the listener when a route has no name
+    - expression: "variables.kind != 'httproutes' || (has(variables.spec.hostnames) && variables.spec.hostnames.size() > 0 && variables.spec.hostnames.all(h, h == variables.name))"
+      messageExpression: "'the only hostname for this HTTPRoute is ' + variables.name"
+      reason: Forbidden
+    - expression: "variables.kind != 'certificates' || (has(variables.spec.dnsNames) && variables.spec.dnsNames.all(n, n == variables.name))"
+      messageExpression: "'the only dnsName for this Certificate is ' + variables.name"
+      reason: Forbidden
+    # external-dns takes further names from its annotations
+    - expression: "!has(object.metadata.annotations) || !object.metadata.annotations.exists(k, k.startsWith('external-dns.'))"
+      message: "apps must not use annotations of external-dns"
+      reason: Forbidden
+    # A Gateway of the class cloudflare would open a tunnel without Cloudflare Access
+    - expression: "variables.kind != 'gateways' || variables.spec.gatewayClassName == 'cilium'"
+      message: "Gateways of apps must use the class cilium"
+      reason: Forbidden

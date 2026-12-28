@@ -1,9 +1,9 @@
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding
 metadata:
-  name: restrict-lan-hostname
+  name: restrict-app-names
   labels:
     app.kubernetes.io/part-of: policies
 spec:
-  policyName: restrict-lan-hostname
-  validationActions: [Deny, Audit]
+  policyName: restrict-app-names
+  validationActions: [Deny]

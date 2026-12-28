@@ -5,12 +5,10 @@ resources:
   - restrict-rbac-rules-binding.yaml
   - restrict-rbac-binding.yaml
   - restrict-rbac-binding-binding.yaml
-  - restrict-tunnel-hostname.yaml
-  - restrict-tunnel-hostname-binding.yaml
+  - restrict-app-names.yaml
+  - restrict-app-names-binding.yaml
   - protect-cloudflare-gateway.yaml
   - protect-cloudflare-gateway-binding.yaml
-  - restrict-lan-hostname.yaml
-  - restrict-lan-hostname-binding.yaml
   - restrict-token-secret.yaml
   - restrict-token-secret-binding.yaml
   - restrict-node-bootstrap.yaml

@@ -64,7 +64,7 @@ apps/
 - [x] Monitoring M1-M5 — kube-prometheus-stack + Grafana Cloud remoteWrite（sli:* のみ）+ Healthchecks.io heartbeat + Discord アラート + `grafana.yh.k8s.tsuru.run` TLS UI
 - [x] Cloudflare Workers 外形監視 — `grafana-yh-k8s.tsuru.run` / `dex-yh-k8s.tsuru.run` を 5 分ごとに probe、障害時 Discord 通知（`workers/probe/`、`task worker:deploy`）
 - [x] Cloudflare Access — GitHub OAuth 既定保護（`*-yh-k8s.tsuru.run` wildcard app + 自分のみ allow policy）Terraform 管理（`cloudflare-zero-trust/terraform/`、`task cf-access:apply`）
-- [x] Cloudflare Tunnel — Gateway API 化（pl4nty/cloudflare-kubernetes-gateway v0.10.2）既存 Tunnel adopt / 各 app が HTTPRoute で宣言 / DNS CNAME 自動作成 / VAP でホスト名 suffix 強制 / Access wildcard で既定保護
+- [x] Cloudflare Tunnel — Gateway API 化（pl4nty/cloudflare-kubernetes-gateway v0.10.2）既存 Tunnel adopt / 各 app が HTTPRoute で宣言 / DNS CNAME 自動作成 / VAP でホスト名を namespace と同じ名前に限定 / Access wildcard で既定保護
 - [x] App GitOps pattern — `apps/<app>/` 1 ディレクトリで完結する per-app 管理パターン確立（RBAC monotonicity 原則による責任分界 / `sample-app-k8s` テンプレートリポジトリ）
 
 ## アプリケーションを追加する
@@ -131,7 +131,7 @@ sed -i "s/192.168.1.102/192.168.1.103/g" manifests/gateway.yaml
 | `manifests/kustomization.yaml` | `images[0].name` を `ghcr.io/robo358/<app-name>-k8s` に（**小文字必須** — kustomize は大文字小文字を区別する）|
 | `manifests/gateway.yaml` | `io.cilium/lb-ipam-ips` を採番した IP に |
 | `manifests/httproute.yaml` | `hostnames` を `<app-name>.yh.k8s.tsuru.run` に |
-| `manifests/httproute-tunnel.yaml` | `hostnames` を `<app-name>-yh-k8s.tsuru.run` に（末尾 `-yh-k8s.tsuru.run` 必須）|
+| `manifests/httproute-tunnel.yaml` | `hostnames` を `<app-name>-yh-k8s.tsuru.run` に |
 | `manifests/certificate.yaml` | `commonName` / `dnsNames` を `<app-name>.yh.k8s.tsuru.run` に |
 
 #### Step 4 — app リポを push して GHA を通す

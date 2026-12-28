@@ -311,7 +311,7 @@ GitRepository (flux-system/flux-system)
         │           HTTPRoute（grafana-yh-k8s.tsuru.run → cloudflare-gateway/yh-cluster）
         └── policies.yaml              # Kustomization: policies（ValidatingAdmissionPolicy）
               └── policies         →  infrastructure/policies/
-                    restrict-tunnel-hostname（HTTPRoute hostname suffix *-yh-k8s.tsuru.run 強制）
+                    restrict-app-names（HTTPRoute と証明書を、namespace と同じ名前に限る）
                     protect-cloudflare-gateway（cloudflare-gateway ns の Gateway DELETE 保護）
                     restrict-rbac-rules（ClusterRole wildcard verb 禁止）
                     restrict-token-secret（API サーバーの認証に使える Secret の作成と変更を禁止）
@@ -760,7 +760,7 @@ Access policy は Tunnel / Gateway とは**独立した** Cloudflare アカウ�
 
 | ポリシー | 対象 | 内容 |
 |---|---|---|
-| `restrict-tunnel-hostname` | HTTPRoute（親: cloudflare Gateway）| hostname が `*-yh-k8s.tsuru.run` で終わらないと Deny |
+| `restrict-app-names` | HTTPRoute、Certificate、Gateway | 使える名前を `<namespace>.yh.k8s.tsuru.run`（LAN と証明書）と `<namespace>-yh-k8s.tsuru.run`（Tunnel）だけにする。`monitoring` では `<namespace>` の代わりに `grafana`。external-dns の annotation と、`cilium` 以外の GatewayClass も Deny。namespace `cloudflare-gateway`、`default` は対象外 |
 | `protect-cloudflare-gateway` | Gateway DELETE（cloudflare-gateway ns）| flux-system-root 以外からの DELETE を Deny |
 | `restrict-rbac-rules` | ClusterRole | `verbs: ["*"]` を custom API group で使用すると Deny |
 | `restrict-token-secret` | Secret（ServiceAccount token、bootstrap token）| 作成と変更を Deny。例外は、Prometheus の ServiceAccount の token と、Talos（`system:masters`）が作る bootstrap token。ほかの token は `kubectl create token` で作る |

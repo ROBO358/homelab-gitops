@@ -988,6 +988,31 @@ tasks:
           request_node_cert "--as=system:node:$node" --as-group=system:nodes
 
         echo ""
+        echo "=== Names of apps ==="
+        create_as_app() {
+          jq -n --arg kind "$1" --argjson spec "$2" --argjson annotations "${3:-null}" '{kind: $kind, spec: $spec,
+              apiVersion: (if $kind == "Certificate" then "cert-manager.io/v1" else "gateway.networking.k8s.io/v1" end),
+              metadata: {name: "policy-test", namespace: "mirotalk", annotations: $annotations}}' |
+            kubectl --as=system:serviceaccount:flux-system:flux-mirotalk create --dry-run=server -f -
+        }
+        lan='"parentRefs": [{"name": "mirotalk-gateway"}]'
+        tunnel='"parentRefs": [{"name": "yh-cluster", "namespace": "cloudflare-gateway"}]'
+        cert='"secretName": "policy-test", "issuerRef": {"kind": "ClusterIssuer", "name": "letsencrypt-prod"}'
+        own='"hostnames": ["mirotalk.yh.k8s.tsuru.run"]'
+        expect_allowed "own LAN name" create_as_app HTTPRoute "{$lan, $own}"
+        expect_allowed "own tunnel name" create_as_app HTTPRoute "{$tunnel, \"hostnames\": [\"mirotalk-yh-k8s.tsuru.run\"]}"
+        expect_allowed "own certificate" create_as_app Certificate "{$cert, \"dnsNames\": [\"mirotalk.yh.k8s.tsuru.run\"]}"
+        expect_denied "LAN name of another app" create_as_app HTTPRoute "{$lan, \"hostnames\": [\"grafana.yh.k8s.tsuru.run\"]}"
+        expect_denied "HTTPRoute without a name" create_as_app HTTPRoute "{$lan}"
+        expect_denied "further name in an external-dns annotation" \
+          create_as_app HTTPRoute "{$lan, $own}" '{"external-dns.kubernetes.io/hostname": "grafana.yh.k8s.tsuru.run"}'
+        expect_denied "tunnel name that Cloudflare Access does not cover" \
+          create_as_app HTTPRoute "{$tunnel, \"hostnames\": [\"a.mirotalk-yh-k8s.tsuru.run\"]}"
+        expect_denied "certificate for another app" create_as_app Certificate "{$cert, \"dnsNames\": [\"dex.yh.k8s.tsuru.run\"]}"
+        expect_denied "own tunnel without Cloudflare Access" create_as_app Gateway \
+          '{"gatewayClassName": "cloudflare", "listeners": [{"name": "http", "port": 80, "protocol": "HTTP"}]}'
+
+        echo ""
         echo "=== Services (admission plugin of the API server, set in yh-talos) ==="
         expect_denied "Service with externalIPs" kubectl create --dry-run=server -f - <<'EOF'
         apiVersion: v1
