@@ -49,6 +49,7 @@ tasks:
           --repository=homelab-gitops \
           --branch=main \
           --path=clusters/yh-cluster \
+          --components=source-controller,kustomize-controller,helm-controller \
           --personal
 
   flux:status:
