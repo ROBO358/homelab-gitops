@@ -21,13 +21,6 @@ export default {
   async scheduled(_event, env, _ctx) {
     await runProbes(env);
   },
-
-  // Allow manual trigger via HTTP for smoke testing
-  async fetch(_request, env, _ctx) {
-    const failures = await runProbes(env);
-    const body = failures.length === 0 ? "all probes OK\n" : `failures:\n${failures.join("\n")}\n`;
-    return new Response(body, { status: failures.length === 0 ? 200 : 503 });
-  },
 };
 
 async function runProbes(env) {
@@ -42,7 +35,7 @@ async function runProbes(env) {
   const probes = ENDPOINTS.map(ep => probeWithRetry(ep, accessHeaders));
   // The address is a secret because this repository is public. It is outside Cloudflare Access, so it must not get the token.
   if (env.MINECRAFT_URL) {
-    probes.push(probeWithRetry({ name: "Minecraft", url: env.MINECRAFT_URL, expectStatus: 200, hideUrl: true }, {}));
+    probes.push(probeWithRetry({ name: "Minecraft", url: env.MINECRAFT_URL, expectStatus: 200 }, {}));
   }
   const results = await Promise.all(probes);
   const failures = results.filter(Boolean);
@@ -50,14 +43,11 @@ async function runProbes(env) {
   if (failures.length > 0) {
     await notifyDiscord(env.DISCORD_WEBHOOK_URL, failures);
   }
-
-  return failures;
 }
 
 async function probeWithRetry(ep, headers) {
   let lastFailure = null;
-  // Anyone can call the HTTP trigger, so its response must not reveal a hidden address.
-  const where = ep.hideUrl ? "" : ` — ${ep.url}`;
+  const where = ` — ${ep.url}`;
 
   for (let attempt = 1; attempt <= 2; attempt++) {
     if (attempt > 1) {

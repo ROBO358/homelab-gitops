@@ -1243,9 +1243,3 @@ tasks:
     dir: workers/probe
     cmds:
       - npx wrangler tail
-
-  worker:test:
-    desc: "Trigger yh-probe Worker via HTTP and print result"
-    dir: workers/probe
-    cmds:
-      - curl -s https://yh-probe.rroobboo-358-cloudflare.workers.dev
